@@ -88,7 +88,7 @@ function deroule(r) {
     const b = blocs(e);
     if (!b.length) return ronds.push(i + 1);
     poser();
-    sortie += b.map(({ type, secondes: s }) => `<li class="temps ${type}" style="flex-grow:${Math.min(4, s / 900)}"><span>${i + 1}</span>${NOMS[type]}${s ? ' ' + dureeCourte(s) : ''}</li>`).join('');
+    sortie += b.map(({ type, secondes: s }) => `<li class="temps ${type}" style="flex-grow:${s ? 1 + Math.min(4, s / 900) : 0}"><span>${i + 1}</span>${NOMS[type]}${s ? ' ' + dureeCourte(s) : ''}</li>`).join('');
   });
   poser();
   return sortie;
@@ -98,7 +98,7 @@ function deroule(r) {
 function lignesTemps(r) {
   const t = temps(r);
   const detail = [t.preparation && dureeCourte(t.preparation) + ' de préparation', t.cuisson && dureeCourte(t.cuisson) + ' de cuisson', !t.enPlus && t.repos && dureeCourte(t.repos) + ' de repos'].filter(Boolean).join(', ');
-  if (t.total) return `<p class="total">${tempsTotal(r)}${t.enPlus ? '' : ' au total'}</p>${detail ? `<p class="doux">${detail}</p>` : ''}`;
+  if (t.total) return `<p class="total">${tempsTotal(r)}${t.enPlus ? '' : ' au total'}</p>${detail ? `<p class="doux">${detail}</p>` : ''}${t.doute ? `<p class="doux">À vérifier : une étape demande à elle seule ${dureeCourte(t.doute)} de cuisson.</p>` : ''}`;
   return `<p class="doux">Temps total non indiqué.${detail ? ` D’après les étapes : ${detail}.` : ''}</p>`;
 }
 

@@ -72,7 +72,7 @@ const SANS_DUREE = /(?<!\b(?:pas|sans|pour|avant de|avant d.) (?:trop |les |le |
 // Ce que la barre affiche pour une étape : [{ type, secondes }], cuisson et repos séparés
 function blocs(etape) {
   const tous = moments(etape).filter(d => d.type !== 'autre');
-  const types = [...new Set(tous.length ? tous.map(d => d.type) : [...simple(etape).matchAll(SANS_DUREE)].map(m => m[1] ? 'cuisson' : 'repos'))];
+  const types = [...new Set(tous.length ? tous.map(d => d.type) : [...simple(etape).replace(/\([^)]*\)/g, '').matchAll(SANS_DUREE)].map(m => m[1] ? 'cuisson' : 'repos'))];
   return types.map(type => {
     const s = tous.filter(d => d.type === type).map(d => d.secondes), somme = l => l.reduce((a, b) => a + b, 0);
     // « 2 min par crêpe : 1 min 30 d'un côté, 30 s de l'autre » : le total est déjà dit, on ne le compte pas deux fois
@@ -87,8 +87,11 @@ function temps(r) {
   r.etapes.forEach(e => blocs(e).forEach(b => vu[b.type] += b.secondes));
   const connu = (site.preparation || 0) + (site.cuisson || 0), total = Math.max(site.total || 0, connu);
   if (!total) return { cuisson: vu.cuisson, repos: vu.repos };
-  const libre = total - (site.preparation || 0) - (site.cuisson || vu.cuisson), compris = libre >= vu.repos / 2;
-  return { ...site, total, repos: compris && site.preparation && site.cuisson && libre >= 300 ? libre : vu.repos, enPlus: !compris };
+  const precis = site.preparation && site.cuisson, libre = total - (site.preparation || 0) - (site.cuisson || vu.cuisson);
+  const compris = libre >= vu.repos / (precis ? 2 : 1); // reste-t-il de la place pour le repos dans le total du site ?
+  // Le site se trompe parfois : une seule étape dure plus longtemps que toute la cuisson annoncée
+  const longue = Math.max(0, ...r.etapes.flatMap(blocs).filter(b => b.type === 'cuisson').map(b => b.secondes));
+  return { ...site, total, repos: compris && precis && libre >= 300 ? libre : vu.repos, enPlus: !compris, doute: site.cuisson && longue > site.cuisson + 300 ? longue : 0 };
 }
 function tempsTotal(r) {
   const t = temps(r);
