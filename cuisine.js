@@ -16,16 +16,20 @@ function demarrerCuisine(recette) {
   }
   function texteEtape(texte) {
     let sortie = '', fin = 0;
-    for (const d of trouverDurees(texte)) {
+    for (const d of moments(texte).filter(d => d.chrono)) {
       sortie += html(texte.slice(fin, d.debut)) + `<button class="lancer fort" data-s="${d.secondes}" data-debut="${d.debut}" aria-label="Lancer un minuteur de ${html(d.texte)}">${html(d.texte)}</button>`;
       fin = d.debut + d.texte.length;
     }
     return '<p>' + sortie + html(texte.slice(fin)) + '</p>';
   }
+  let liste = false; // liste complète des ingrédients, ouverte par le bouton du haut
   function afficher() {
     const n = etat.etape, tous = recette.ingredients.map((_, i) => i);
-    const utiles = n ? tous.filter(i => sertDans(recette.ingredients[i], recette.etapes[n - 1])) : [];
-    $('#texte').innerHTML = n ? texteEtape(recette.etapes[n - 1]) : '<h1>Sors les ingrédients</h1>' + coches(tous);
+    const utiles = n && !liste ? tous.filter(i => sertDans(recette.ingredients[i], recette.etapes[n - 1])) : [];
+    $('#texte').innerHTML = n && !liste ? texteEtape(recette.etapes[n - 1]) : `<h1>${n ? 'Ingrédients' : 'Sors les ingrédients'}</h1>` + coches(tous);
+    $('#texte').scrollTop = 0;
+    $('#liste').hidden = !n; // à l'étape 0, la liste est déjà affichée
+    $('#liste').textContent = liste ? 'Retour à l’étape' : 'Ingrédients';
     $('#utiles').innerHTML = coches(utiles);
     $('#utiles').hidden = !utiles.length;
     $('#avance').innerHTML = avance(n, derniere);
@@ -47,7 +51,7 @@ function demarrerCuisine(recette) {
   function ajusterTaille() {
     const t = $('#texte');
     t.style.fontSize = '';
-    if (!etat.etape) return;
+    if (!etat.etape || liste) return;
     let taille = innerWidth > 760 ? 54 : 39;
     do t.style.fontSize = taille + 'px'; while (t.scrollHeight > t.clientHeight && (taille -= 2) >= 22);
   }
@@ -56,6 +60,7 @@ function demarrerCuisine(recette) {
   function aller(n) {
     if (n < 0 || n > derniere) return;
     etat.etape = n;
+    liste = false;
     sauver();
     afficher();
   }
@@ -66,6 +71,7 @@ function demarrerCuisine(recette) {
     effacer(cle);
     location.hash = 'accueil';
   };
+  $('#liste').onclick = () => { liste = !liste; afficher(); };
   $('#quitter').onclick = e => etat.minuteurs.length
     ? confirmer(e.target, 'Quitter ? Rien ne sonnera', () => location.hash = 'accueil')
     : location.hash = 'recette-' + id;
@@ -91,8 +97,10 @@ function demarrerCuisine(recette) {
   // Nom = les mots juste avant la durée : « Laisser reposer la pâte 30 minutes » -> « Laisser reposer la pâte »
   function nommer(debut) {
     const avant = recette.etapes[etat.etape - 1].slice(0, debut).split(/[.!?,;:]\s|\set\s/).pop()
-      .replace(/\s*(pendant|durant|environ|encore|de|à)?\s*$/i, '').trim();
-    return avant.length > 3 ? avant[0].toUpperCase() + avant.slice(1) : 'Étape ' + etat.etape;
+      .replace(/\s*(?:pendant|durant|environ|encore|pour|au moins|de|à)?\s*$/i, '').trim();
+    if (avant.length > 3 && avant.length < 32) return avant[0].toUpperCase() + avant.slice(1);
+    const { type } = moments(recette.etapes[etat.etape - 1]).find(d => d.debut === debut);
+    return (NOMS[type] || 'Minuteur') + ', étape ' + etat.etape;
   }
   function lancer(s, nom) {
     const deja = etat.minuteurs.findIndex(m => m.nom === nom && m.total === s);

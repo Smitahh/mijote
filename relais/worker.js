@@ -1,5 +1,5 @@
 // Relais de Mijote (Cloudflare Workers).
-// Il lit la page d'une recette et renvoie seulement ses données de recette (format Schema.org).
+// Il lit la page d'une recette et renvoie seulement ses données de recette (format Schema.org), sa photo et sa description.
 const SITE = 'https://smitahh.github.io'; // seul ce site peut utiliser le relais
 
 export default {
@@ -25,12 +25,15 @@ export default {
       });
       if (!reponse.ok) return repondre({ erreur: 'site', statut: reponse.status });
 
-      const blocs = [];
+      const blocs = [], infos = {};
+      const garder = nom => ({ element(e) { infos[nom] ||= e.getAttribute('content'); } });
       await new HTMLRewriter().on('script[type^="application/ld+json"]', {
         element() { blocs.push(''); },
         text(morceau) { blocs[blocs.length - 1] += morceau.text; }
-      }).transform(reponse).arrayBuffer();
-      return repondre({ blocs });
+      }).on('meta[property="og:image"]', garder('image'))
+        .on('meta[property="og:description"]', garder('description'))
+        .transform(reponse).arrayBuffer();
+      return repondre({ blocs, ...infos });
     } catch {
       return repondre({ erreur: 'site' });
     }

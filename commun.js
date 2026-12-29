@@ -16,40 +16,14 @@ function effacer(cle) {
   try { localStorage.removeItem(cle); } catch {}
 }
 
-const EXEMPLES = [
-  { id: 'crepes', titre: 'Crêpes', portions: 4, exemple: true,
-    ingredients: ['250 g de farine', '4 œufs', '50 cl de lait', '50 g de beurre', '2 c. à soupe de sucre', '1 pincée de sel'],
-    etapes: ['Mélanger la farine, le sucre et le sel dans un grand saladier.',
-      'Creuser un puits, ajouter les œufs et mélanger en partant du centre.',
-      'Verser le lait petit à petit en fouettant, pour éviter les grumeaux.',
-      'Faire fondre le beurre et l’ajouter à la pâte.',
-      'Laisser reposer la pâte 30 minutes.',
-      'Cuire chaque crêpe dans une poêle bien chaude, 1 minute de chaque côté environ.'] },
-  { id: 'gratin', titre: 'Gratin dauphinois', portions: 6, exemple: true,
-    photo: 'images/gratin-dauphinois.jpg',
-    credit: { texte: 'Photo : Ludovic Péron, CC BY-SA 3.0, recadrée', lien: 'https://commons.wikimedia.org/wiki/File:Gratin_dauphinois.jpg' },
-    ingredients: ['1,2 kg de pommes de terre', '50 cl de crème liquide entière', '25 cl de lait', '1 gousse d’ail', '20 g de beurre', '1 pincée de muscade', 'Sel et poivre'],
-    etapes: ['Préchauffer le four à 160 °C. Frotter le plat avec l’ail, puis le beurrer.',
-      'Éplucher les pommes de terre et les couper en rondelles de 3 mm, sans les rincer.',
-      'Chauffer le lait et la crème avec la muscade, le sel et le poivre.',
-      'Ranger les pommes de terre dans le plat et verser le mélange chaud dessus.',
-      'Enfourner 1 h 15, jusqu’à ce qu’un couteau s’enfonce sans résistance.',
-      'Laisser reposer 10 minutes avant de servir.'] },
-  { id: 'carbonara', titre: 'Spaghetti alla carbonara', portions: 4, exemple: true,
-    ingredients: ['400 g de spaghetti', '150 g de guanciale', '4 jaunes d’œufs', '1 œuf entier', '80 g de pecorino râpé', 'Poivre noir'],
-    etapes: ['Porter une grande casserole d’eau salée à ébullition.',
-      'Couper le guanciale en bâtonnets et le faire dorer à la poêle 8 minutes, sans matière grasse.',
-      'Fouetter les jaunes, l’œuf entier et le pecorino. Poivrer généreusement.',
-      'Cuire les spaghetti 9 minutes. Garder un verre d’eau de cuisson.',
-      'Hors du feu, mélanger les spaghetti et le guanciale. Ajouter la crème d’œufs et un peu d’eau de cuisson, puis remuer vivement.'] }
-];
-const lireRecettes = () => lire('recettes', EXEMPLES);
+const lireRecettes = () => lire('recettes', []);
 
 // --- Durées : trouve « 30 minutes », « 1 h 15 », « 10 à 15 min » dans un texte ---
 // Pour une fourchette, on garde la plus courte : mieux vaut vérifier trop tôt.
-const DUREE = /(\d+)\s*h(?:eures?)?\s*(\d{1,2})(?:\s*min(?:utes?)?)?(?![\wà-ÿ])|(\d+)\s*min(?:utes?)?\s*([0-5]\d)(?:\s*s(?:ec(?:ondes?)?)?)?(?![\wà-ÿ]|\s*(?:k?g|[cdm]?l|min|°|%)\b)|(\d+(?:[.,]\d+)?)(?:\s*(?:à|-|–)\s*\d+(?:[.,]\d+)?)?\s*(heures?|h|minutes?|min|mn|secondes?|sec|s)(?![\wà-ÿ])/gi;
+const DUREE = /(\d+)\s*h(?:eures?)?\s*(\d{1,2})(?:\s*min(?:utes?)?)?(?![\wà-ÿ])|(\d+)\s*min(?:utes?)?\s*([0-5]\d)(?:\s*s(?:ec(?:ondes?)?)?)?(?![\wà-ÿ]|\s*(?:k?g|[cdm]?l|min|°|%)\b)|(\d+(?:[.,]\d+)?)(?:\s*(?:à|-|–)\s*\d+(?:[.,]\d+)?)?\s*(heures?|h|minutes?|min|mn|secondes?|sec|s)(?![\wà-ÿ])|(?<![\wà-ÿ])(une heure|une demi-heure|un quart d['’]heure)(?![\wà-ÿ])/gi;
 function trouverDurees(texte) {
   return [...texte.matchAll(DUREE)].map(m => {
+    if (m[7]) return { debut: m.index, texte: m[0], secondes: /demi/i.test(m[0]) ? 1800 : /quart/i.test(m[0]) ? 900 : 3600 };
     const unite = (m[6] || 'h')[0].toLowerCase();
     const s = m[1] ? m[1] * 3600 + m[2] * 60
       : m[3] ? m[3] * 60 + Number(m[4])
@@ -57,24 +31,69 @@ function trouverDurees(texte) {
     return { debut: m.index, texte: m[0], secondes: Math.round(s) };
   }).filter(d => d.secondes > 0);
 }
-const attente = etape => trouverDurees(etape).reduce((total, d) => total + d.secondes, 0);
 function dureeCourte(s) {
   if (s < 60) return s + ' s';
   const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60);
   return h ? h + ' h' + (m ? ' ' + String(m).padStart(2, '0') : '') : m + ' min';
 }
 
-// --- Cuisson ou repos ? On regarde les mots de l'étape, sauf si l'utilisateur a corrigé. ---
-const MOTS_REPOS = /repos|refroid|marin|frigo|refriger|au frais|congel|infus|tremp|gonfl|\blever\b|\bpousser\b/;
-const typeEtape = (r, i) => r.types?.[i] || (MOTS_REPOS.test(simple(r.etapes[i])) ? 'repos' : 'cuisson');
+// --- Cuisson, repos ou autre geste ? On cherche l'action à laquelle chaque durée se rapporte. ---
+// Les mots sont sans accents. « en remuant » ne compte pas : « cuire en remuant 10 min » reste une cuisson.
+const MOTS = new RegExp('\\b(?:' + [
+  // 1. cuisson
+  '(cuire|cuits?|cuites?|cuisez|cuisson|cuisent|precui\\w*|recuire|enfourn\\w*|au four|mijot\\w*|bouill(?:ir|ez|ant|onn\\w*)|ebullition|fremi\\w*|griller|grillez|gril|rotir|sauter|poel\\w*|dorer|dorez|revenir|rissol\\w*|blanchir|pocher|pochez|frire|saisir|brais\\w*|etuv\\w*|compoter|reduire|chauff\\w*|rechauff\\w*|fondre|toaster|torrefier|carameliser|confire|suer|gratiner|vapeur|micro-ondes|bain-marie|feu (?:doux|vif|moyen)|par crepe|par face|chaque cote|un cote)',
+  // 2. repos
+  '(repos\\w*|refroid\\w*|refriger\\w*|tiedir|marin(?:er|ez|ade)|frigo|au frais|au froid|congel\\w*|decongel\\w*|infus\\w*|tremp\\w*|gonfl\\w*|lever|levee|pousser|macer\\w*|degorger|fermenter|prendre|figer|durcir|secher|rafraichir|laiss\\w*[^.]{0,30} temperature ambiante)',
+  // 3. autre geste
+  '(prechauff\\w*|battre|battez|fouette[rz]|melange[rz]|remue[rz]|petrir|petrissez|malaxe[rz]|mixe[rz]|incorpore[rz]|monte[rz]|travaille[rz]|tourne[rz]|pulse[rz]|fraise[rz])'
+].join('|') + ')\\b', 'g');
+const TYPES = ['cuisson', 'repos', 'autre'];
+const mots = t => [...simple(t).matchAll(MOTS)].map(m => TYPES[[1, 2, 3].findIndex(i => m[i])]);
+
+function moments(texte) {
+  let finAvant = 0;
+  return trouverDurees(texte).filter(d => !/toutes les\s*$/i.test(texte.slice(0, d.debut))).map(d => {
+    const fin = d.debut + d.texte.length, avant = texte.slice(0, d.debut), apres = texte.slice(fin);
+    const phrase = Math.max(finAvant, ...[...avant.matchAll(/[.!?;\n]\s/g)].map(m => m.index)); // début de la phrase, ou durée d'avant
+    const plusTard = /^\s*avant/.test(apres); // « 30 min avant la cuisson » n'est pas une cuisson
+    const type = mots(avant.slice(phrase)).at(-1)                                    // « cuire … 10 min »
+      || mots(plusTard ? '' : apres.split(/[,.;:(]|\s(?:puis|et)\s/)[0])[0] // « 10 min au four »
+      || (/^[^,.;]*température ambiante/i.test(apres) ? 'repos' : '')                // « laisser 1 h à température ambiante »
+      || mots(avant).at(-1) || (!plusTard && mots(apres)[0]) || 'autre';
+    finAvant = fin;
+    // Un minuteur pour toute cuisson et tout repos ; pour battre ou pétrir, à partir de 3 minutes
+    return { ...d, type, chrono: type !== 'autre' || d.secondes >= 180 };
+  });
+}
+
+// Étapes de cuisson ou de repos sans durée écrite : « Faire dorer les oignons »
+const SANS_DUREE = /(?<!\b(?:pas|sans|pour|avant de|avant d.) (?:trop |les |le |la |faire )?)\b(?:(cuire|cuisez|enfourner|enfournez|mijoter|bouillir|ebullition|griller|rotir|dorer|revenir|rissoler|frire|poeler|fondre|chauffer(?! le four)|carameliser)|(reposer|refroidir|tiedir|mariner|infuser|tremper|au frais|au (?:frigo|refrigerateur|congelateur)|dans le (?:frigo|refrigerateur|congelateur)))\b/g;
+
+// Ce que la barre affiche pour une étape : [{ type, secondes }], cuisson et repos séparés
+function blocs(etape) {
+  const tous = moments(etape).filter(d => d.type !== 'autre');
+  const types = [...new Set(tous.length ? tous.map(d => d.type) : [...simple(etape).matchAll(SANS_DUREE)].map(m => m[1] ? 'cuisson' : 'repos'))];
+  return types.map(type => {
+    const s = tous.filter(d => d.type === type).map(d => d.secondes), somme = l => l.reduce((a, b) => a + b, 0);
+    // « 2 min par crêpe : 1 min 30 d'un côté, 30 s de l'autre » : le total est déjà dit, on ne le compte pas deux fois
+    return { type, secondes: somme(s.filter((x, i) => !(s.length - i > 2 && somme(s.slice(i + 1)) === x))) };
+  });
+}
 const NOMS = { cuisson: 'Cuisson', repos: 'Repos' };
 
-// Total par type, pour les cartes de l'accueil
-function durees(r) {
-  const total = { cuisson: 0, repos: 0 };
-  r.etapes.forEach((e, i) => total[typeEtape(r, i)] += attente(e));
-  return Object.keys(total).filter(t => total[t] >= 60)
-    .map(t => `<span class="temps ${t}">${NOMS[t]} ${dureeCourte(total[t])}</span>`).join('');
+// --- Temps de la recette : ceux du site. Le repos trouvé dans les étapes est ajouté à part si le site l'a oublié. ---
+function temps(r) {
+  const site = r.temps || {}, vu = { cuisson: 0, repos: 0 };
+  r.etapes.forEach(e => blocs(e).forEach(b => vu[b.type] += b.secondes));
+  const connu = (site.preparation || 0) + (site.cuisson || 0), total = Math.max(site.total || 0, connu);
+  if (!total) return { cuisson: vu.cuisson, repos: vu.repos };
+  const libre = total - (site.preparation || 0) - (site.cuisson || vu.cuisson), compris = libre >= vu.repos / 2;
+  return { ...site, total, repos: compris && site.preparation && site.cuisson && libre >= 300 ? libre : vu.repos, enPlus: !compris };
+}
+function tempsTotal(r) {
+  const t = temps(r);
+  if (!t.total) return '';
+  return `<b>${dureeCourte(t.total)}</b>${t.enPlus ? ` + ${dureeCourte(t.repos)} de repos` : ''}`;
 }
 
 // --- Avancement : plein = fait ou en cours ---
@@ -86,16 +105,6 @@ function chrono(s) {
   s = Math.ceil(s);
   const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = String(s % 60).padStart(2, '0');
   return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + sec;
-}
-
-// --- Fond de la page : photo du plat s'il y en a une, sinon les barres ---
-function mettreFond(photo) {
-  $('#page').classList.toggle('sur-photo', !!photo);
-  $('#fond').innerHTML = photo
-    ? `<div class="toile"><img src="${html(photo)}" alt=""><i></i></div><img class="nette" src="${html(photo)}" alt="">`
-    : '<div class="toile"><div class="barres">' + '<i></i>'.repeat(9) + '</div></div>';
-  const img = $('#fond .nette');
-  if (img) img.onerror = () => mettreFond();
 }
 
 // --- Quantités : « 250 g de farine » x 2 = « 500 g de farine » ---
@@ -111,18 +120,20 @@ function joli(n) {
 }
 function ajuster(ingredient, facteur) {
   if (facteur === 1) return ingredient;
+  const [, environ, reste] = ingredient.match(/^((?:env(?:iron)?\.?|~|≈)\s*)?(.*)$/is);
   const N = '(\\d+/\\d+|\\d+[.,]\\d+|\\d+\\s*[½¼¾]|[½¼¾]|\\d+)';
-  // ce qui se compte (œufs, gousses, pincées) est arrondi à la demie
-  const sePese = /^[\d\s.,/½¼¾à–-]+(de )?(kg|g|mg|l|cl|ml|dl|litres?)\s/i.test(ingredient);
-  const calcul = t => joli(sePese ? nombre(t) * facteur : Math.max(.5, Math.round(nombre(t) * facteur * 2) / 2));
-  return ingredient.replace(new RegExp('^' + N + '(?:(\\s*(?:à|-|–)\\s*)' + N + ')?'), (_, a, lien, b) =>
+  // ce qui se pèse est exact, les cuillères vont au quart, ce qui se compte (œufs, gousses) à la demie
+  const sePese = /^[\d\s.,/½¼¾à–-]+(de )?(kg|g|mg|l|cl|ml|dl|litres?)\s/i.test(reste);
+  const pas = /^[\d\s.,/½¼¾à–-]+(c\.|cuil|càs|càc|tasse)/i.test(reste) ? .25 : .5;
+  const calcul = t => joli(sePese ? nombre(t) * facteur : Math.max(pas, Math.round(nombre(t) * facteur / pas) * pas));
+  return (environ || '') + reste.replace(new RegExp('^' + N + '(?:(\\s*(?:à|-|–)\\s*)' + N + ')?'), (_, a, lien, b) =>
     calcul(a) + (b ? lien + calcul(b) : ''));
 }
 
 // --- Quels ingrédients servent à cette étape ? On cherche leur nom dans le texte. ---
 const simple = t => t.toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-const UNITES = /^[\d\s.,/½¼¾à–-]*(?:(?:kg|g|mg|l|cl|ml|dl|c\. ?a ?[sc]\w*\.?|cuilleres? a (?:soupe|cafe)|pincees?|gousses?|tranches?|sachets?|bottes?|brins?|verres?|feuilles?)\s+)?(?:de |d['’])?/;
-const VIDES = ['petit', 'petite', 'gros', 'grosse', 'grand', 'grande', 'bon', 'bonne', 'beau', 'des', 'les', 'une', 'peu'];
+const UNITES = /^(?:env(?:iron)?\.?\s*)?[\d\s.,/½¼¾à–-]*(?:de )?(?:(?:kg|g|mg|l|cl|ml|dl|litres?|c(?:uil\w*)?\.? ?a ?(?:soupe|cafe|[sc]\b)\.?|pincees?|gousses?|tranches?|sachets?|bottes?|brins?|verres?|feuilles?)\s+)?(?:de |d['’])?/;
+const VIDES = ['petit', 'petite', 'gros', 'grosse', 'grand', 'grande', 'bon', 'bonne', 'beau', 'des', 'les', 'une', 'peu', 'fleur'];
 function motsCles(ingredient) {
   return simple(ingredient).split(' et ').map(partie =>
     (partie.replace(UNITES, '').match(/[a-z]{3,}/g) || [])

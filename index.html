@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mijote</title>
 <meta name="claude:search" content="Carnet de recettes avec mode cuisine pas à pas en grands caractères, ingrédients à cocher et minuteurs lancés depuis le texte des étapes. Blocs en verre sur fond cuivre et vert-de-gris, modes sombre et clair. Pensé pour un écran connecté de cuisine, un PC ou un téléphone.">
-<link rel="stylesheet" href="style.css?v=4">
-<script src="commun.js?v=4"></script>
-<script src="import.js?v=4"></script>
+<link rel="stylesheet" href="style.css?v=5">
+<script src="commun.js?v=5"></script>
+<script src="import.js?v=5"></script>
 </head>
 <body>
-<div id="fond" aria-hidden="true"></div>
+<div id="fond" aria-hidden="true"><div class="barres"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
 <div class="page" id="page">
   <header class="haut">
-    <a class="logo" id="accueil-lien" href="#accueil">Mijote</a>
-    <button id="theme" class="verre"></button>
+    <a class="logo" href="#accueil">Mijote</a>
+    <nav><a class="bouton verre" id="onglet" href="#recettes">Mes recettes</a><button id="theme" class="verre"></button></nav>
   </header>
   <main id="vue"></main>
 </div>
@@ -22,6 +22,7 @@
   <header>
     <button id="quitter" class="verre">Quitter</button>
     <div class="avance" id="avance" aria-hidden="true"></div>
+    <button id="liste" class="verre">Ingrédients</button>
   </header>
   <main class="scene" id="scene">
     <div id="texte" aria-live="polite"></div>
@@ -36,7 +37,7 @@
     <button id="suivant" class="fort"></button>
   </nav>
 </div>
-<script src="cuisine.js?v=4"></script>
-<script src="index.js?v=4"></script>
+<script src="cuisine.js?v=5"></script>
+<script src="index.js?v=5"></script>
 </body>
 </html>

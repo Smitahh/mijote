@@ -13,7 +13,7 @@ async function importer(lien) {
   }
   if (d.erreur === 'lien') throw Error('Ce lien n’est pas valable. Copie l’adresse complète de la page.');
   if (d.erreur) throw Error('Ce site refuse d’être lu ou ne répond pas. Tu peux écrire la recette à la main.');
-  const recette = convertir(d.blocs, lien);
+  const recette = convertir(d.blocs, lien, d);
   if (!recette) throw Error('Je n’ai pas trouvé de recette sur cette page. Tu peux l’écrire à la main.');
   return recette;
 }
@@ -45,7 +45,29 @@ function lireEtapes(x) {
   });
 }
 
-function convertir(blocs, lien) {
+// Durée du site (« PT1H30M ») en secondes
+function lireDuree(d) {
+  const [jours, heures] = String(d ?? '').split('T'), n = (t, lettre) => Number(t?.match(new RegExp('([\\d.]+)' + lettre))?.[1] || 0);
+  return /^P/.test(jours) ? n(jours, 'D') * 86400 + n(heures, 'H') * 3600 + n(heures, 'M') * 60 : 0;
+}
+
+// Le site donne souvent plusieurs tailles de la même photo : on prend la plus grande
+function choisirPhoto(images, lien) {
+  const largeur = i => Number(i?.width?.value ?? i?.width) || Number(String(i?.url || i).match(/(\d{3,4})x\d{3,4}/)?.[1] || 1500);
+  const adresse = i => i?.url || i?.contentUrl || i;
+  const choix = images.filter(i => adresse(i) && typeof adresse(i) === 'string').sort((a, b) => largeur(b) - largeur(a))[0];
+  return choix && new URL(adresse(choix), lien).href.replace(/^http:/, 'https:');
+}
+
+// Deux ou trois lignes au plus, coupées à la fin d'une phrase si possible
+function raccourcir(t) {
+  t = nettoyer(t).replace(/\n/g, ' ');
+  if (t.length <= 280) return t;
+  const coupe = t.slice(0, 280), point = coupe.search(/[.!?…][^.!?…]*$/);
+  return point > 80 ? coupe.slice(0, point + 1) : coupe.replace(/\s\S*$/, '') + '…';
+}
+
+function convertir(blocs, lien, page = {}) {
   let r;
   for (const bloc of blocs) {
     try { r ||= trouverRecette(JSON.parse(bloc.replace(/[\u0000-\u001f]+/g, ' '))); } catch {}
@@ -70,15 +92,35 @@ function convertir(blocs, lien) {
   if (etapes.length === 1) etapes = etapes[0].split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý])/);
   if (!ingredients.length || !etapes.length) return;
 
-  const image = liste(r.image)[0], photo = image?.url || image?.contentUrl || image;
-  const portions = Number(String(liste(r.recipeYield)[0]).match(/\d+/)?.[0]);
+  const photo = choisirPhoto([...liste(r.image), page.image && { url: page.image, width: 1200 }], lien);
+  const rendement = liste(r.recipeYield).map(String), portions = Number(rendement[0]?.match(/\d+/)?.[0]);
+  // « 8 cookies » : on garde le mot, sauf si c'est « personnes » ou « portions »
+  const unite = rendement.map(y => y.match(/^\D*\d+\s+(?:gros(?:ses)?\s|grande?s\s|petite?s\s)?([a-zà-ÿ]{4,})/i)?.[1].toLowerCase()).find(u => u && !/^(pers|port|part|serv|conv|pour)/.test(u));
   return {
     id: Date.now().toString(36),
     titre: nettoyer(r.name) || 'Recette sans nom',
     portions: portions > 0 ? Math.min(portions, 50) : 4,
     ingredients,
     etapes,
-    photo: typeof photo === 'string' && photo ? new URL(photo, lien).href.replace(/^http:/, 'https:') : undefined,
+    unite,
+    description: raccourcir(r.description || page.description),
+    temps: { preparation: lireDuree(r.prepTime), cuisson: lireDuree(r.cookTime), total: lireDuree(r.totalTime) },
+    photo,
+    complete: true,
     credit: { texte: 'Recette' + (photo ? ' et photo' : '') + ' : ' + new URL(lien).hostname.replace(/^www\./, ''), lien }
   };
+}
+
+// Les recettes importées avant l'ajout des temps, de la description et de la grande photo sont relues une fois.
+// Ingrédients, étapes et nom ne bougent pas : ils ont pu être modifiés à la main.
+async function completer() {
+  let change = false;
+  for (const { id, credit } of lireRecettes().filter(r => r.credit && !r.complete)) {
+    try {
+      const { unite, description, temps, photo } = await importer(credit.lien);
+      ecrire('recettes', lireRecettes().map(r => r.id === id ? { ...r, unite, description, temps, photo, complete: true } : r));
+      change = true;
+    } catch {} // site injoignable : on réessaiera à la prochaine visite
+  }
+  return change;
 }
