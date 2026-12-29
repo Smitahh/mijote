@@ -19,7 +19,11 @@ function accueil() {
   lienHaut(false);
   vue.innerHTML = `
     <div class="accueil">
-      <div><h1>Qu’est-ce qu’on&nbsp;cuisine&nbsp;?</h1><a class="bouton fort" href="#nouvelle">Ajouter une recette</a></div>
+      <div><h1>Qu’est-ce qu’on&nbsp;cuisine&nbsp;?</h1>
+        <form class="lien verre" id="import"><label for="lien">Lien de la recette</label>
+          <input id="lien" inputmode="url" autocomplete="off" placeholder="Lien d’une recette" required><button class="fort">Ajouter</button></form>
+        <p class="note" id="note" role="status"></p>
+        <a class="main" href="#nouvelle">Ou l’écrire à la main</a></div>
       ${r ? `<section class="encours verre">
         <span>En cours, ${etat.etape ? `étape ${etat.etape} sur ${r.etapes.length}` : 'préparation'}</span>
         <h2>${html(r.titre)}</h2>
@@ -31,6 +35,22 @@ function accueil() {
       <h2>${html(r.titre)}</h2>
       <span class="durees">${durees(r) || `<span class="doux">${r.etapes.length} étapes</span>`}</span></a></li>`).join('')}</ul>
     ${recettes.length ? '' : '<p>Aucune recette pour l’instant. Ajoute la première.</p>'}`;
+
+  $('#import').onsubmit = async ev => {
+    ev.preventDefault();
+    const bouton = $('#import button'), note = $('#note');
+    bouton.disabled = true;
+    note.textContent = 'Lecture de la page…';
+    try {
+      const n = await importer($('#lien').value);
+      const toutes = lireRecettes(), deja = toutes.find(r => r.credit?.lien === n.credit.lien);
+      if (!deja) ecrire('recettes', [n, ...toutes]);
+      location.hash = 'recette-' + (deja || n).id;
+    } catch (e) {
+      note.textContent = e.message;
+      bouton.disabled = false;
+    }
+  };
 
   if ($('#chrono')) {
     const battre = () => {
@@ -104,7 +124,7 @@ function fiche(r) {
 function formulaire(r) {
   mettreFond();
   lienHaut(true);
-  vue.innerHTML = `<form class="verre">
+  vue.innerHTML = `<form class="verre fiche">
     <h1>${r ? 'Modifier la recette' : 'Ajouter une recette'}</h1>
     <label for="f-titre">Nom</label><input id="f-titre" required>
     <label for="f-portions">Portions</label><input id="f-portions" type="number" min="1" max="50" required>
@@ -120,11 +140,11 @@ function formulaire(r) {
   // Brouillon : la saisie survit à un rechargement de la page
   const brouillon = 'brouillon-' + (r?.id || 'nouvelle'), champs = [...vue.querySelectorAll('input, textarea')];
   lire(brouillon, []).forEach((v, i) => champs[i].value = v);
-  $('form').oninput = () => ecrire(brouillon, champs.map(c => c.value));
+  $('.fiche').oninput = () => ecrire(brouillon, champs.map(c => c.value));
   $('#annuler').onclick = () => effacer(brouillon);
   const lignes = id => $(id).value.split('\n').map(l => l.replace(/^\s*[-•*]\s*/, '').trim()).filter(Boolean);
 
-  $('form').onsubmit = ev => {
+  $('.fiche').onsubmit = ev => {
     ev.preventDefault();
     const n = { ...r, id: r?.id || Date.now().toString(36), titre: $('#f-titre').value.trim(), portions: Number($('#f-portions').value), ingredients: lignes('#f-ingredients'), etapes: lignes('#f-etapes') };
     if (!n.titre || !n.ingredients.length || !n.etapes.length) return $('#erreur').textContent = 'Il faut un nom, au moins un ingrédient et une étape.';

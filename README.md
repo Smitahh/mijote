@@ -9,6 +9,8 @@ Site statique en HTML, CSS et JavaScript, sans framework. Pour l'essayer, ouvrir
 - `commun.js` : recettes d'exemple, durées, quantités, fond
 - `index.js` : accueil, fiche recette, formulaire
 - `cuisine.js` : mode cuisine et minuteurs
+- `import.js` : import d'une recette depuis un lien
+- `relais/worker.js` : relais Cloudflare Workers qui lit la page de la recette (à redéployer à la main si on le modifie)
 
 Les recettes sont enregistrées dans le navigateur.
 
