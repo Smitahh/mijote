@@ -11,8 +11,14 @@ function demarrerCuisine(recette) {
   sauver();
 
   // --- Affichage ---
+  // « crème liquide (Heavy Cream ou…) » : l'ingrédient en gros, la parenthèse de fin en petit dessous
+  function ingredient(i) {
+    const texte = ajuster(recette.ingredients[i], etat.portions / recette.portions);
+    const [, nom, detail] = texte.match(/^(.+?)\s*\(([^()]+)\)\s*$/) || [, texte];
+    return `<span><b>${html(nom)}</b>${detail ? `<small>${html(detail)}</small>` : ''}</span>`;
+  }
   function coches(liste) {
-    return '<div class="coches">' + liste.map(i => `<button class="coche" data-i="${i}" aria-pressed="${etat.coches.includes(i)}"><i></i>${html(ajuster(recette.ingredients[i], etat.portions / recette.portions))}</button>`).join('') + '</div>';
+    return '<div class="coches">' + liste.map(i => `<button class="coche" data-i="${i}" aria-pressed="${etat.coches.includes(i)}"><i></i>${ingredient(i)}</button>`).join('') + '</div>';
   }
   function texteEtape(texte) {
     let sortie = '', fin = 0;
@@ -47,13 +53,14 @@ function demarrerCuisine(recette) {
     $('#suivant').disabled = occupe;
     ajusterTaille();
   }
-  // Le texte de l'étape prend la plus grande taille qui tient à l'écran
+  // Le texte (étape ou liste d'ingrédients) prend la plus grande taille qui tient à l'écran
   function ajusterTaille() {
     const t = $('#texte');
     t.style.fontSize = '';
-    if (!etat.etape || liste) return;
-    let taille = innerWidth > 760 ? 54 : 39;
-    do t.style.fontSize = taille + 'px'; while (t.scrollHeight > t.clientHeight && (taille -= 2) >= 22);
+    const grand = innerWidth > 760, ingredients = !etat.etape || liste;
+    let taille = ingredients ? (grand ? 34 : 22) : grand ? 54 : 39;
+    const mini = ingredients ? 17 : 22;
+    do t.style.fontSize = taille + 'px'; while (t.scrollHeight > t.clientHeight && (taille -= 1) >= mini);
   }
 
   // --- Navigation ---
