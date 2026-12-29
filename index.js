@@ -77,18 +77,19 @@ function mesRecettes() {
   afficher();
 }
 
-// La barre des étapes : un bloc par cuisson ou repos, un rond pour le reste, ou « 1 à 15 » s'il y en a beaucoup à la suite
+// La barre des étapes : un bloc par cuisson ou repos, un rond pour les autres.
+// Au-delà de 12 étapes, la place manque : les ronds qui se suivent sont regroupés (« 1 à 10 »).
 function deroule(r) {
   let sortie = '', ronds = [];
   const poser = () => {
-    sortie += ronds.length > 4 ? `<li class="rond large">${ronds[0]} à ${ronds.at(-1)}</li>` : ronds.map(n => `<li class="rond">${n}</li>`).join('');
+    sortie += r.etapes.length > 12 && ronds.length > 2 ? `<li class="rond large">${ronds[0]} à ${ronds.at(-1)}</li>` : ronds.map(n => `<li class="rond">${n}</li>`).join('');
     ronds = [];
   };
   r.etapes.forEach((e, i) => {
     const b = blocs(e);
     if (!b.length) return ronds.push(i + 1);
     poser();
-    sortie += b.map(({ type, secondes: s }) => `<li class="temps ${type}" style="flex-grow:${s ? 1 + Math.min(4, s / 900) : 0}"><span>${i + 1}</span>${NOMS[type]}${s ? ' ' + dureeCourte(s) : ''}</li>`).join('');
+    sortie += b.map(({ type, secondes: s }) => `<li class="temps ${type}"><span>${i + 1}</span>${NOMS[type]}${s ? ' ' + dureeCourte(s) : ''}</li>`).join('');
   });
   poser();
   return sortie;
@@ -118,8 +119,7 @@ function fiche(r) {
     <div class="colonnes">
       <section class="verre"><div class="tete"><h2>Ingrédients</h2>
         <div class="portions"><button id="moins" aria-label="Diminuer les quantités">−</button><b id="nb" aria-live="polite"></b><button id="plus" aria-label="Augmenter les quantités">+</button></div></div>
-        <ul id="ingredients"></ul>
-        ${r.credit && r.ingredients.some(i => i.includes('*')) ? `<p class="renvoi">Les astérisques renvoient aux <a href="${html(r.credit.lien)}">notes de la page d’origine</a>.</p>` : ''}</section>
+        <ul id="ingredients"></ul></section>
       <section class="verre"><div class="tete"><h2>Étapes</h2></div>
         <p class="doux" id="attention">Les quantités écrites dans les étapes restent celles de la recette d’origine.</p>
         <ol class="etapes">${r.etapes.map((e, i) => `<li><b class="${blocs(e)[0]?.type || ''}">${i + 1}</b><span>${html(e)}</span></li>`).join('')}</ol></section>
