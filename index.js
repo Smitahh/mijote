@@ -86,7 +86,7 @@ function deroule(r) {
     ronds = [];
   };
   r.etapes.forEach((e, i) => {
-    const b = blocs(e);
+    const b = blocs(e, r.etapes[i - 1]);
     if (!b.length) return ronds.push(i + 1);
     poser();
     sortie += b.map(({ type, secondes: s }) => `<li class="temps ${type}"><span>${i + 1}</span>${NOMS[type]} ${dureeCourte(s)}</li>`).join('');
@@ -122,7 +122,7 @@ function fiche(r) {
         <ul id="ingredients"></ul></section>
       <section class="verre"><div class="tete"><h2>Étapes</h2></div>
         <p class="doux" id="attention">Les quantités écrites dans les étapes restent celles de la recette d’origine.</p>
-        <ol class="etapes">${r.etapes.map((e, i) => `<li><b class="${blocs(e)[0]?.type || ''}">${i + 1}</b><span>${html(e)}</span></li>`).join('')}</ol></section>
+        <ol class="etapes">${r.etapes.map((e, i) => `<li><b class="${blocs(e, r.etapes[i - 1])[0]?.type || ''}">${i + 1}</b><span>${html(e)}</span></li>`).join('')}</ol></section>
     </div>
     ${r.credit ? `<p class="credit"><a href="${html(r.credit.lien)}">${html(r.credit.texte)}</a></p>` : ''}`;
 

@@ -20,9 +20,9 @@ function demarrerCuisine(recette) {
   function coches(liste) {
     return '<div class="coches">' + liste.map(i => `<button class="coche" data-i="${i}" aria-pressed="${etat.coches.includes(i)}"><i></i>${ingredient(i)}</button>`).join('') + '</div>';
   }
-  function texteEtape(texte) {
+  function texteEtape(texte, precedente) {
     let sortie = '', fin = 0;
-    for (const d of moments(texte).filter(d => d.chrono)) {
+    for (const d of moments(texte, precedente).filter(d => d.chrono)) {
       sortie += html(texte.slice(fin, d.debut)) + `<button class="lancer fort" data-s="${d.secondes}" data-debut="${d.debut}" aria-label="Lancer un minuteur de ${html(d.texte)}">${html(d.texte)}</button>`;
       fin = d.debut + d.texte.length;
     }
@@ -32,7 +32,7 @@ function demarrerCuisine(recette) {
   function afficher() {
     const n = etat.etape, tous = recette.ingredients.map((_, i) => i);
     const utiles = n && !liste ? tous.filter(i => sertDans(recette.ingredients[i], recette.etapes[n - 1])) : [];
-    $('#texte').innerHTML = n && !liste ? texteEtape(recette.etapes[n - 1]) : `<h1>${n ? 'Ingrédients' : 'Sors les ingrédients'}</h1>` + coches(tous);
+    $('#texte').innerHTML = n && !liste ? texteEtape(recette.etapes[n - 1], recette.etapes[n - 2]) : `<h1>${n ? 'Ingrédients' : 'Sors les ingrédients'}</h1>` + coches(tous);
     $('#texte').scrollTop = 0;
     $('#liste').hidden = !n; // à l'étape 0, la liste est déjà affichée
     $('#liste').textContent = liste ? 'Retour à l’étape' : 'Ingrédients';
@@ -65,7 +65,7 @@ function demarrerCuisine(recette) {
     const t = $('#texte');
     t.style.fontSize = '';
     const grand = innerWidth > 760, ingredients = !etat.etape || liste;
-    let taille = ingredients ? (grand ? 34 : 22) : grand ? 54 : 39;
+    let taille = ingredients ? (grand ? 34 : 22) : grand ? Math.max(54, Math.min(88, Math.round(innerHeight * .09))) : 39; // grand écran, grand texte
     const mini = ingredients ? 17 : 22;
     do t.style.fontSize = taille + 'px'; while (t.scrollHeight > t.clientHeight && (taille -= 1) >= mini);
   }
@@ -113,7 +113,7 @@ function demarrerCuisine(recette) {
     const avant = recette.etapes[etat.etape - 1].slice(0, debut).split(/[.!?,;:]\s|\set\s/).pop()
       .replace(/\s*(?:pendant|durant|environ|encore|pour|au moins|de|à)?\s*$/i, '').trim();
     if (avant.length > 3 && avant.length < 32) return avant[0].toUpperCase() + avant.slice(1);
-    const { type } = moments(recette.etapes[etat.etape - 1]).find(d => d.debut === debut);
+    const { type } = moments(recette.etapes[etat.etape - 1], recette.etapes[etat.etape - 2]).find(d => d.debut === debut);
     return (NOMS[type] || 'Minuteur') + ', étape ' + etat.etape;
   }
   function lancer(s, nom) {

@@ -56,10 +56,20 @@ const CHOIX = /(?<![\wà-ÿ])(?:ou|voire|à|jusqu.à|[-–]|l.idéal)(?:\s+(?:au
 const PLUS_TARD = /jour de la d[ée]gustation|repasser|se conserv|peu(?:t|vent) [êe]tre conserv/i;
 const sansConseils = t => t.replace(/[^.!?]+[.!?]*/g, p => PLUS_TARD.test(p) ? ' '.repeat(p.length) : p); // même longueur : les positions restent justes
 
-function moments(etape) {
+// Temps déjà écoulé : « une fois les 4 minutes passées ». Pour « au bout de » et « après », il faut que
+// la même durée soit déjà écrite avant, sinon c'est la seule mention et on en a besoin.
+const ECOULE = /^\s*(?:(?:sont|soient|est|étant|de \S+)\s+)?(?:passée?s?|écoulée?s?)(?![\wà-ÿ])/i;
+function dejaPasse(d, texte, precedente) {
+  const avant = texte.slice(0, d.debut);
+  return ECOULE.test(texte.slice(d.debut + d.texte.length))
+    || /(?:au bout d(?:e|es|e ces)|après(?: les| ces)?|une fois(?: les| ces)?)\s+$/i.test(avant) && trouverDurees(precedente + ' ' + avant).some(x => x.secondes === d.secondes);
+}
+
+// precedente = l'étape d'avant
+function moments(etape, precedente = '') {
   const texte = sansConseils(etape);
   let finAvant = 0, choix = 0, typeAvant;
-  return trouverDurees(texte).filter(d => !/toutes les\s*$/i.test(texte.slice(0, d.debut))).map(d => {
+  return trouverDurees(texte).filter(d => !/toutes les\s*$/i.test(texte.slice(0, d.debut)) && !dejaPasse(d, texte, precedente)).map(d => {
     const fin = d.debut + d.texte.length, avant = texte.slice(0, d.debut), apres = texte.slice(fin);
     const phrase = Math.max(finAvant, ...[...avant.matchAll(/[.!?;\n]\s/g)].map(m => m.index)); // début de la phrase, ou durée d'avant
     const plusTard = /^\s*avant/.test(apres); // « 30 min avant la cuisson » n'est pas une cuisson
@@ -77,8 +87,8 @@ function moments(etape) {
 }
 
 // Il faut un temps ET un mot de cuisson ou de repos. Ce que la barre affiche pour une étape : [{ type, secondes }], cuisson et repos séparés
-function blocs(etape) {
-  const tous = moments(etape).filter(d => d.type !== 'autre');
+function blocs(etape, precedente) {
+  const tous = moments(etape, precedente).filter(d => d.type !== 'autre');
   const types = [...new Set(tous.map(d => d.type))];
   return types.map(type => {
     // Durées au choix : on garde la plus courte
@@ -94,13 +104,13 @@ const NOMS = { cuisson: 'Cuisson', repos: 'Repos' };
 // --- Temps de la recette : ceux du site. Le repos trouvé dans les étapes est ajouté à part si le site l'a oublié. ---
 function temps(r) {
   const site = r.temps || {}, vu = { cuisson: 0, repos: 0 };
-  r.etapes.forEach(e => blocs(e).forEach(b => vu[b.type] += b.secondes));
+  r.etapes.forEach((e, i) => blocs(e, r.etapes[i - 1]).forEach(b => vu[b.type] += b.secondes));
   const connu = (site.preparation || 0) + (site.cuisson || 0), total = Math.max(site.total || 0, connu);
   if (!total) return { cuisson: vu.cuisson, repos: vu.repos };
   const precis = site.preparation && site.cuisson, libre = total - (site.preparation || 0) - (site.cuisson || vu.cuisson);
   const compris = libre >= vu.repos / (precis ? 2 : 1); // reste-t-il de la place pour le repos dans le total du site ?
   // Le site se trompe parfois : une seule étape dure plus longtemps que toute la cuisson annoncée
-  const longue = Math.max(0, ...r.etapes.flatMap(blocs).filter(b => b.type === 'cuisson').map(b => b.secondes));
+  const longue = Math.max(0, ...r.etapes.flatMap((e, i) => blocs(e, r.etapes[i - 1])).filter(b => b.type === 'cuisson').map(b => b.secondes));
   return { ...site, total, repos: compris && precis && libre >= 300 ? libre : vu.repos, enPlus: !compris, doute: site.cuisson && longue > site.cuisson + 300 ? longue : 0 };
 }
 function tempsTotal(r) {
@@ -147,16 +157,18 @@ function ajuster(ingredient, facteur) {
 
 // --- Quels ingrédients servent à cette étape ? On cherche leur nom dans le texte. ---
 const simple = t => t.toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-const UNITES = /^(?:env(?:iron)?\.?\s*)?[\d\s.,/½¼¾à–-]*(?:de )?(?:(?:kg|g|mg|l|cl|ml|dl|litres?|c(?:uil\w*)?\.? ?a ?(?:soupe|cafe|[sc]\b)\.?|pincees?|gousses?|tranches?|sachets?|bottes?|brins?|verres?|feuilles?)\s+)?(?:de |d['’])?/;
+// Le « é » final est gardé (codé « eqq ») : « fariné » n'est pas « farine », « beurrée » n'est pas « beurre »
+const sansAccents = t => simple(t.replace(/é(?=e?s?(?![\wà-ÿ]))/gi, 'eqq'));
+const UNITES = /^(?:env(?:iron)?\.?\s*)?[\d\s.,/½¼¾à–-]*(?:de )?(?:(?:kg|g|mg|l|cl|ml|dl|litres?|c(?:uil\w*)?\.? ?a ?(?:soupe|cafe(?:qq)?|[sc]\b)\.?|pinceqqes?|gousses?|tranches?|sachets?|bottes?|brins?|verres?|feuilles?)\s+)?(?:de |d['’])?/;
 const VIDES = ['petit', 'petite', 'gros', 'grosse', 'grand', 'grande', 'bon', 'bonne', 'beau', 'des', 'les', 'une', 'peu', 'fleur'];
 function motsCles(ingredient) {
-  return simple(ingredient).split(' et ').map(partie =>
+  return sansAccents(ingredient).split(' et ').map(partie =>
     (partie.replace(UNITES, '').match(/[a-z]{3,}/g) || [])
       .filter(m => !VIDES.includes(m) && !VIDES.includes(m.replace(/s$/, '')))[0]
   ).filter(Boolean).map(m => m.replace(/[sx]$/, ''));
 }
 function sertDans(ingredient, etape) {
-  return motsCles(ingredient).some(m => new RegExp('\\b' + m + '[sx]?\\b').test(simple(etape)));
+  return motsCles(ingredient).some(m => new RegExp('\\b' + m + '[sx]?\\b').test(sansAccents(etape)));
 }
 
 // --- Thème clair / sombre ---
