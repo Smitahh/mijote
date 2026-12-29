@@ -47,12 +47,13 @@ const lireRecettes = () => lire('recettes', EXEMPLES);
 
 // --- Durées : trouve « 30 minutes », « 1 h 15 », « 10 à 15 min » dans un texte ---
 // Pour une fourchette, on garde la plus courte : mieux vaut vérifier trop tôt.
-const DUREE = /(\d+)\s*h(?:eures?)?\s*(\d{1,2})(?:\s*min(?:utes?)?)?(?![\wà-ÿ])|(\d+(?:[.,]\d+)?)(?:\s*(?:à|-|–)\s*\d+(?:[.,]\d+)?)?\s*(heures?|h|minutes?|min|mn|secondes?|sec|s)(?![\wà-ÿ])/gi;
+const DUREE = /(\d+)\s*h(?:eures?)?\s*(\d{1,2})(?:\s*min(?:utes?)?)?(?![\wà-ÿ])|(\d+)\s*min(?:utes?)?\s*([0-5]\d)(?:\s*s(?:ec(?:ondes?)?)?)?(?![\wà-ÿ]|\s*(?:k?g|[cdm]?l|min|°|%)\b)|(\d+(?:[.,]\d+)?)(?:\s*(?:à|-|–)\s*\d+(?:[.,]\d+)?)?\s*(heures?|h|minutes?|min|mn|secondes?|sec|s)(?![\wà-ÿ])/gi;
 function trouverDurees(texte) {
   return [...texte.matchAll(DUREE)].map(m => {
-    const unite = (m[4] || 'h')[0].toLowerCase();
+    const unite = (m[6] || 'h')[0].toLowerCase();
     const s = m[1] ? m[1] * 3600 + m[2] * 60
-      : parseFloat(m[3].replace(',', '.')) * { h: 3600, m: 60, s: 1 }[unite];
+      : m[3] ? m[3] * 60 + Number(m[4])
+      : parseFloat(m[5].replace(',', '.')) * { h: 3600, m: 60, s: 1 }[unite];
     return { debut: m.index, texte: m[0], secondes: Math.round(s) };
   }).filter(d => d.secondes > 0);
 }
@@ -112,7 +113,7 @@ function ajuster(ingredient, facteur) {
   if (facteur === 1) return ingredient;
   const N = '(\\d+/\\d+|\\d+[.,]\\d+|\\d+\\s*[½¼¾]|[½¼¾]|\\d+)';
   // ce qui se compte (œufs, gousses, pincées) est arrondi à la demie
-  const sePese = /^[\d\s.,/½¼¾à–-]+(kg|g|mg|l|cl|ml|dl)\s/i.test(ingredient);
+  const sePese = /^[\d\s.,/½¼¾à–-]+(de )?(kg|g|mg|l|cl|ml|dl|litres?)\s/i.test(ingredient);
   const calcul = t => joli(sePese ? nombre(t) * facteur : Math.max(.5, Math.round(nombre(t) * facteur * 2) / 2));
   return ingredient.replace(new RegExp('^' + N + '(?:(\\s*(?:à|-|–)\\s*)' + N + ')?'), (_, a, lien, b) =>
     calcul(a) + (b ? lien + calcul(b) : ''));

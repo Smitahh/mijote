@@ -52,10 +52,20 @@ function convertir(blocs, lien) {
   }
   if (!r) return;
 
-  const ingredients = liste(r.recipeIngredient || r.ingredients).flatMap(i => nettoyer(i).split('\n'))
+  let ingredients = liste(r.recipeIngredient || r.ingredients).flatMap(i => nettoyer(i).split('\n'))
     .map(i => i.replace(/^[-•*▢]\s*/, '')).filter(Boolean);
+  // « Sel » cité deux fois : une seule ligne (mais on garde les doublons avec une quantité)
+  ingredients = ingredients.filter((x, i) => /\d/.test(x) || ingredients.indexOf(x) === i);
   let etapes = lireEtapes(r.recipeInstructions)
     .map(e => e.replace(/^(étape|step)\s*\d+\s*[:.)-]*\s*|^\d+\s*[.)-]\s+/i, '')).filter(e => /[a-zà-ÿ]/i.test(e));
+  // Phrase coupée en deux étapes (« Ajouter le beurre... » puis « ...et mélanger ») : on recolle
+  const debut = /^\s*(\.{2,}|…)\s*/, fin = /\s*(\.{2,}|…)\s*$/;
+  etapes = etapes.reduce((suite, e) => {
+    const avant = suite.at(-1);
+    if (avant && (debut.test(e) || fin.test(avant) && /^[a-zà-ÿ]/.test(e))) suite[suite.length - 1] = avant.replace(fin, '') + ' ' + e.replace(debut, '');
+    else suite.push(e);
+    return suite;
+  }, []);
   // Tout dans un seul bloc : une étape par phrase
   if (etapes.length === 1) etapes = etapes[0].split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý])/);
   if (!ingredients.length || !etapes.length) return;

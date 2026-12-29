@@ -106,13 +106,14 @@ body{--haut-photo:clamp(300px,24vw,440px)}
 /* Recette : même disposition avec ou sans photo */
 .titre{margin-top:calc(var(--haut-photo) - 78px);padding:28px 32px 30px}
 .titre>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px;margin-bottom:24px}
-.titre h1{font-size:clamp(34px,4.6vw,58px)}
+.titre h1{flex:1 1 380px;font-size:clamp(34px,4.6vw,58px)}
 .actions{display:flex;flex-wrap:wrap;gap:10px}
 .titre .actions>*{min-height:60px;font-size:18px}
 .titre .fort{padding:8px 42px}
 .deroule{display:flex;flex-wrap:wrap;gap:8px}
 .deroule li{display:flex}
 .deroule .rond{align-items:center;justify-content:center;width:56px;height:56px;border:1px solid var(--bord);border-radius:28px;background:var(--creux);font-weight:600}
+.deroule .large{width:auto;padding:0 22px;white-space:nowrap}
 .deroule .temps{width:100%;min-height:56px;justify-content:flex-start;gap:12px;padding:8px 22px;font-size:18px}
 .deroule .temps span{padding-right:12px;border-right:1px solid currentColor}
 .colonnes{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;margin-top:16px}
@@ -192,6 +193,7 @@ textarea{resize:vertical}
   .encours h2{font-size:30px;margin-bottom:18px}
   .titre{margin-top:calc(var(--haut-photo) - 66px);padding:22px}
   .titre>div{margin-bottom:18px}
+  .titre h1{flex-basis:100%}
   .titre .actions{width:100%}
   .titre .actions .fort{flex:1}
   .deroule .rond{display:none}

@@ -63,12 +63,21 @@ function accueil() {
   }
 }
 
+// Étapes avec une durée : un bloc de couleur. Les autres : un rond, ou « 1 à 15 » s'il y en a beaucoup à la suite.
 function deroule(r) {
-  return r.etapes.map((e, i) => {
+  let sortie = '', ronds = [];
+  const poser = () => {
+    sortie += ronds.length > 4 ? `<li class="rond large">${ronds[0]} à ${ronds.at(-1)}</li>` : ronds.map(n => `<li class="rond">${n}</li>`).join('');
+    ronds = [];
+  };
+  r.etapes.forEach((e, i) => {
     const s = attente(e), type = typeEtape(r, i);
-    if (s < 60) return `<li class="rond">${i + 1}</li>`;
-    return `<li style="flex-grow:${1 + Math.min(4, s / 900)}"><button class="temps ${type}" data-i="${i}" title="Cliquer pour passer en ${type === 'repos' ? 'cuisson' : 'repos'}"><span>${i + 1}</span>${NOMS[type]} ${dureeCourte(s)}</button></li>`;
-  }).join('');
+    if (s < 60) return ronds.push(i + 1);
+    poser();
+    sortie += `<li style="flex-grow:${1 + Math.min(4, s / 900)}"><button class="temps ${type}" data-i="${i}" title="Cliquer pour passer en ${type === 'repos' ? 'cuisson' : 'repos'}"><span>${i + 1}</span>${NOMS[type]} ${dureeCourte(s)}</button></li>`;
+  });
+  poser();
+  return sortie;
 }
 
 function fiche(r) {
