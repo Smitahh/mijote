@@ -20,7 +20,7 @@ const lireRecettes = () => lire('recettes', []);
 
 // --- Durées : trouve « 30 minutes », « 1 h 15 », « 10 à 15 min » dans un texte ---
 // Pour une fourchette, on garde la plus courte : mieux vaut vérifier trop tôt.
-const DUREE = /(\d+)\s*h(?:eures?)?\s*(\d{1,2})(?:\s*min(?:utes?)?)?(?![\wà-ÿ])|(\d+)\s*min(?:utes?)?\s*([0-5]\d)(?:\s*s(?:ec(?:ondes?)?)?)?(?![\wà-ÿ]|\s*(?:k?g|[cdm]?l|min|°|%)\b)|(\d+(?:[.,]\d+)?)(?:\s*(?:à|-|–)\s*\d+(?:[.,]\d+)?)?\s*(heures?|h|minutes?|min|mn|secondes?|sec|s)(?![\wà-ÿ])|(?<![\wà-ÿ])(une heure|une demi-heure|un quart d['’]heure)(?![\wà-ÿ])/gi;
+const DUREE = /(\d+)\s*h(?:eures?)?\s*(\d{1,2})(?:\s*min(?:utes?)?)?(?![\wà-ÿ])|(\d+)\s*min(?:utes?)?\s*([0-5]\d)(?:\s*s(?:ec(?:ondes?)?)?)?(?![\wà-ÿ]|\s*(?:k?g|[cdm]?l|min|°|%)\b)|(\d+(?:[.,]\d+)?)(?:\s*(?:à|-|–|ou|(?<=entre \d+\s)et)\s*\d+(?:[.,]\d+)?)?\s*(heures?|h|minutes?|min|mn|secondes?|sec|s)(?![\wà-ÿ])|(?<![\wà-ÿ])(une heure|une demi-heure|un quart d['’]heure)(?![\wà-ÿ])/gi;
 function trouverDurees(texte) {
   return [...texte.matchAll(DUREE)].map(m => {
     if (m[7]) return { debut: m.index, texte: m[0], secondes: /demi/i.test(m[0]) ? 1800 : /quart/i.test(m[0]) ? 900 : 3600 };
@@ -50,31 +50,41 @@ const MOTS = new RegExp('\\b(?:' + [
 const TYPES = ['cuisson', 'repos', 'autre'];
 const mots = t => [...simple(t).matchAll(MOTS)].map(m => TYPES[[1, 2, 3].findIndex(i => m[i])]);
 
-function moments(texte) {
-  let finAvant = 0;
+// « 12 h ou au moins 2 h », « 1 h, voire 1 h 30 », « 1h-1h30 » : un choix, pas deux durées à la suite
+const CHOIX = /(?<![\wà-ÿ])(?:ou|voire|à|jusqu.à|[-–]|l.idéal)(?:\s+(?:au|en|moins|plus|même|mieux|environ|étant|est|serait|de|d.|la|le|les|laisser|compter|jusqu.à|pendant))*\s*$/i;
+// Conseils pour un autre jour : « il suffira de les repasser au four 10 minutes », « se conserve 2 h »
+const PLUS_TARD = /jour de la d[ée]gustation|repasser|se conserv|peu(?:t|vent) [êe]tre conserv/i;
+const sansConseils = t => t.replace(/[^.!?]+[.!?]*/g, p => PLUS_TARD.test(p) ? ' '.repeat(p.length) : p); // même longueur : les positions restent justes
+
+function moments(etape) {
+  const texte = sansConseils(etape);
+  let finAvant = 0, choix = 0, typeAvant;
   return trouverDurees(texte).filter(d => !/toutes les\s*$/i.test(texte.slice(0, d.debut))).map(d => {
     const fin = d.debut + d.texte.length, avant = texte.slice(0, d.debut), apres = texte.slice(fin);
     const phrase = Math.max(finAvant, ...[...avant.matchAll(/[.!?;\n]\s/g)].map(m => m.index)); // début de la phrase, ou durée d'avant
     const plusTard = /^\s*avant/.test(apres); // « 30 min avant la cuisson » n'est pas une cuisson
-    const type = mots(avant.slice(phrase)).at(-1)                                    // « cuire … 10 min »
+    const memeChoix = finAvant && CHOIX.test(avant.slice(finAvant));
+    if (!memeChoix) choix++;
+    const type = memeChoix ? typeAvant : mots(avant.slice(phrase)).at(-1)                                    // « cuire … 10 min »
       || mots(plusTard ? '' : apres.split(/[,.;:(]|\s(?:puis|et)\s/)[0])[0] // « 10 min au four »
       || (/^[^,.;]*température ambiante/i.test(apres) ? 'repos' : '')                // « laisser 1 h à température ambiante »
       || mots(avant).at(-1) || (!plusTard && mots(apres)[0]) || 'autre';
     finAvant = fin;
+    typeAvant = type;
     // Un minuteur pour toute cuisson et tout repos ; pour battre ou pétrir, à partir de 3 minutes
-    return { ...d, type, chrono: type !== 'autre' || d.secondes >= 180 };
+    return { ...d, type, choix, chrono: type !== 'autre' || d.secondes >= 180 };
   });
 }
 
-// Étapes de cuisson ou de repos sans durée écrite : « Faire dorer les oignons »
-const SANS_DUREE = /(?<!\b(?:pas|sans|pour|avant de|avant d.) (?:trop |les |le |la |faire )?)\b(?:(cuire|cuisez|enfourner|enfournez|mijoter|bouillir|ebullition|griller|rotir|dorer|revenir|rissoler|frire|poeler|fondre|chauffer(?! le four)|carameliser)|(reposer|refroidir|tiedir|mariner|infuser|tremper|au frais|au (?:frigo|refrigerateur|congelateur)|dans le (?:frigo|refrigerateur|congelateur)))\b/g;
-
-// Ce que la barre affiche pour une étape : [{ type, secondes }], cuisson et repos séparés
+// Il faut un temps ET un mot de cuisson ou de repos. Ce que la barre affiche pour une étape : [{ type, secondes }], cuisson et repos séparés
 function blocs(etape) {
   const tous = moments(etape).filter(d => d.type !== 'autre');
-  const types = [...new Set(tous.length ? tous.map(d => d.type) : [...simple(etape).replace(/\([^)]*\)/g, '').matchAll(SANS_DUREE)].map(m => m[1] ? 'cuisson' : 'repos'))];
+  const types = [...new Set(tous.map(d => d.type))];
   return types.map(type => {
-    const s = tous.filter(d => d.type === type).map(d => d.secondes), somme = l => l.reduce((a, b) => a + b, 0);
+    // Durées au choix : on garde la plus courte
+    const parChoix = {};
+    tous.filter(d => d.type === type).forEach(d => parChoix[d.choix] = Math.min(d.secondes, parChoix[d.choix] ?? Infinity));
+    const s = Object.values(parChoix), somme = l => l.reduce((a, b) => a + b, 0);
     // « 2 min par crêpe : 1 min 30 d'un côté, 30 s de l'autre » : le total est déjà dit, on ne le compte pas deux fois
     return { type, secondes: somme(s.filter((x, i) => !(s.length - i > 2 && somme(s.slice(i + 1)) === x))) };
   });
@@ -113,7 +123,7 @@ function chrono(s) {
 // --- Quantités : « 250 g de farine » x 2 = « 500 g de farine » ---
 const FRACTIONS = { '½': .5, '¼': .25, '¾': .75 };
 function nombre(t) {
-  if (t.includes('/')) { const [a, b] = t.split('/'); return a / b; }
+  if (t.includes('/')) { const [, entier = 0, a, b] = t.match(/(?:(\d+)\s+)?(\d+)\/(\d+)/); return Number(entier) + a / b; } // « 1 1/2 »
   const f = FRACTIONS[t.slice(-1)];
   return f ? Number(t.slice(0, -1)) + f : parseFloat(t.replace(',', '.'));
 }
@@ -124,13 +134,15 @@ function joli(n) {
 function ajuster(ingredient, facteur) {
   if (facteur === 1) return ingredient;
   const [, environ, reste] = ingredient.match(/^((?:env(?:iron)?\.?|~|≈)\s*)?(.*)$/is);
-  const N = '(\\d+/\\d+|\\d+[.,]\\d+|\\d+\\s*[½¼¾]|[½¼¾]|\\d+)';
+  const N = '(\\d+\\s+\\d+/\\d+|\\d+/\\d+|\\d+[.,]\\d+|\\d+\\s*[½¼¾]|[½¼¾]|\\d+)';
   // ce qui se pèse est exact, les cuillères vont au quart, ce qui se compte (œufs, gousses) à la demie
-  const sePese = /^[\d\s.,/½¼¾à–-]+(de )?(kg|g|mg|l|cl|ml|dl|litres?)\s/i.test(reste);
+  const sePese = /^[\d\s.,/½¼¾à–-]+(de )?(kg|g|mg|l|cl|ml|dl|litres?|lb|oz)\s/i.test(reste);
   const pas = /^[\d\s.,/½¼¾à–-]+(c\.|cuil|càs|càc|tasse)/i.test(reste) ? .25 : .5;
   const calcul = t => joli(sePese ? nombre(t) * facteur : Math.max(pas, Math.round(nombre(t) * facteur / pas) * pas));
-  return (environ || '') + reste.replace(new RegExp('^' + N + '(?:(\\s*(?:à|-|–)\\s*)' + N + ')?'), (_, a, lien, b) =>
+  const resultat = reste.replace(new RegExp('^' + N + '(?:(\\s*(?:à|-|–)\\s*)' + N + ')?'), (_, a, lien, b) =>
     calcul(a) + (b ? lien + calcul(b) : ''));
+  // « 675 g (1 1/2 lb) de poulet » : la même quantité dans une autre unité suit aussi
+  return (environ || '') + resultat.replace(new RegExp('^([\\d.,½¼¾]+\\s*(?:kg|g|cl|ml|dl|l)\\s*\\()' + N + '(?![\\d.,]*\\s*%)'), (_, avant, n) => avant + joli(nombre(n) * facteur));
 }
 
 // --- Quels ingrédients servent à cette étape ? On cherche leur nom dans le texte. ---

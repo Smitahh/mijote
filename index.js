@@ -89,7 +89,7 @@ function deroule(r) {
     const b = blocs(e);
     if (!b.length) return ronds.push(i + 1);
     poser();
-    sortie += b.map(({ type, secondes: s }) => `<li class="temps ${type}"><span>${i + 1}</span>${NOMS[type]}${s ? ' ' + dureeCourte(s) : ''}</li>`).join('');
+    sortie += b.map(({ type, secondes: s }) => `<li class="temps ${type}"><span>${i + 1}</span>${NOMS[type]} ${dureeCourte(s)}</li>`).join('');
   });
   poser();
   return sortie;
