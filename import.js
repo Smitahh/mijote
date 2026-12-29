@@ -36,12 +36,15 @@ function trouverRecette(x) {
   }
 }
 
-// Les étapes peuvent être un texte, une liste de textes, des étapes ou des sections d'étapes
-function lireEtapes(x) {
+// Les étapes peuvent être un texte, une liste de textes, des étapes ou des sections d'étapes.
+// Chaque étape devient { texte, images } ; les images viennent seulement de ces données, jamais de la page visible.
+function lireEtapes(x, lien) {
   return liste(x).flatMap(e => {
-    if (typeof e === 'string') return nettoyer(e).split('\n');
-    if (e?.itemListElement) return lireEtapes(e.itemListElement);
-    return nettoyer(e?.text || e?.name).split('\n');
+    const image = e?.image && choisirPhoto(liste(e.image), lien);
+    const etapes = e?.itemListElement ? lireEtapes(e.itemListElement, lien)
+      : nettoyer(typeof e === 'string' ? e : e?.text || e?.name).split('\n').map(texte => ({ texte, images: [] }));
+    if (image && etapes[0]) etapes[0].images.unshift(image);
+    return etapes;
   });
 }
 
@@ -78,47 +81,55 @@ function convertir(blocs, lien, page = {}) {
     .map(i => i.replace(/^[-•*▢]\s*/, '')).filter(Boolean);
   // « Sel » cité deux fois : une seule ligne (mais on garde les doublons avec une quantité)
   ingredients = ingredients.filter((x, i) => /\d/.test(x) || ingredients.indexOf(x) === i);
-  let etapes = lireEtapes(r.recipeInstructions)
-    .map(e => e.replace(/^(étape|step)\s*\d+\s*[:.)-]*\s*|^\d+\s*[.)-]\s+/i, '')).filter(e => /[a-zà-ÿ]/i.test(e));
-  // Phrase coupée en deux étapes (« Ajouter le beurre... » puis « ...et mélanger ») : on recolle
+  let etapes = lireEtapes(r.recipeInstructions, lien)
+    .map(e => ({ ...e, texte: e.texte.replace(/^(étape|step)\s*\d+\s*[:.)-]*\s*|^\d+\s*[.)-]\s+/i, '') })).filter(e => /[a-zà-ÿ]/i.test(e.texte));
+  // Phrase coupée en deux étapes (« Ajouter le beurre... » puis « ...et mélanger ») : on recolle, avec les photos
   const debut = /^\s*(\.{2,}|…)\s*/, fin = /\s*(\.{2,}|…)\s*$/;
   etapes = etapes.reduce((suite, e) => {
     const avant = suite.at(-1);
-    if (avant && (debut.test(e) || fin.test(avant) && /^[a-zà-ÿ]/.test(e))) suite[suite.length - 1] = avant.replace(fin, '') + ' ' + e.replace(debut, '');
+    if (avant && (debut.test(e.texte) || fin.test(avant.texte) && /^[a-zà-ÿ]/.test(e.texte)))
+      suite[suite.length - 1] = { texte: avant.texte.replace(fin, '') + ' ' + e.texte.replace(debut, ''), images: [...avant.images, ...e.images] };
     else suite.push(e);
     return suite;
   }, []);
   // Tout dans un seul bloc : une étape par phrase
-  if (etapes.length === 1) etapes = etapes[0].split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý])/);
+  if (etapes.length === 1) etapes = etapes[0].texte.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý])/).map(texte => ({ texte, images: [] }));
   if (!ingredients.length || !etapes.length) return;
 
   const photo = choisirPhoto([...liste(r.image), page.image && { url: page.image, width: 1200 }], lien);
   const rendement = liste(r.recipeYield).map(String), portions = Number(rendement[0]?.match(/\d+/)?.[0]);
   // « 8 cookies » : on garde le mot, sauf si c'est « personnes » ou « portions »
   const unite = rendement.map(y => y.match(/^\D*\d+\s+(?:gros(?:ses)?\s|grande?s\s|petite?s\s)?([a-zà-ÿ]{4,})/i)?.[1].toLowerCase()).find(u => u && !/^(pers|port|part|serv|conv|pour)/.test(u));
+  // Une image répétée sur plusieurs étapes, ou la photo du plat, ne montre pas le geste : on l'ignore
+  const toutes = etapes.flatMap(e => e.images);
+  const images = etapes.map(e => e.images.filter(u => u !== photo && toutes.indexOf(u) === toutes.lastIndexOf(u)));
   return {
     id: Date.now().toString(36),
     titre: nettoyer(r.name) || 'Recette sans nom',
     portions: portions > 0 ? Math.min(portions, 50) : 4,
     ingredients,
-    etapes,
+    etapes: etapes.map(e => e.texte),
+    images: images.some(l => l.length) ? images : undefined,
     unite,
     description: raccourcir(r.description || page.description),
     temps: { preparation: lireDuree(r.prepTime), cuisson: lireDuree(r.cookTime), total: lireDuree(r.totalTime) },
     photo,
-    complete: true,
+    complete: 2,
     credit: { texte: 'Recette' + (photo ? ' et photo' : '') + ' : ' + new URL(lien).hostname.replace(/^www\./, ''), lien }
   };
 }
 
-// Les recettes importées avant l'ajout des temps, de la description et de la grande photo sont relues une fois.
+// Les recettes importées avant l'ajout des temps, de la description ou des photos d'étapes sont relues une fois.
 // Ingrédients, étapes et nom ne bougent pas : ils ont pu être modifiés à la main.
 async function completer() {
   let change = false;
-  for (const { id, credit } of lireRecettes().filter(r => r.credit && !r.complete)) {
+  for (const { id, credit } of lireRecettes().filter(r => r.credit && r.complete !== 2)) {
     try {
-      const { unite, description, temps, photo } = await importer(credit.lien);
-      ecrire('recettes', lireRecettes().map(r => r.id === id ? { ...r, unite, description, temps, photo, complete: true } : r));
+      const { unite, description, temps, photo, etapes, images } = await importer(credit.lien);
+      ecrire('recettes', lireRecettes().map(r => r.id !== id ? r : {
+        ...r, ...(r.complete ? {} : { unite, description, temps, photo }), complete: 2,
+        images: r.etapes.join() === etapes.join() ? images : undefined // étapes modifiées : les photos ne correspondraient plus
+      }));
       change = true;
     } catch {} // site injoignable : on réessaiera à la prochaine visite
   }

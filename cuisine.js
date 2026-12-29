@@ -38,16 +38,23 @@ function demarrerCuisine(recette) {
     $('#liste').textContent = liste ? 'Retour à l’étape' : 'Ingrédients';
     $('#utiles').innerHTML = coches(utiles);
     $('#utiles').hidden = !utiles.length;
+    const photos = n && !liste ? recette.images?.[n - 1] || [] : [];
+    $('#images').innerHTML = photos.map(u => `<img src="${html(u)}" alt="">`).join('');
+    $('#images').className = 'n' + Math.min(photos.length, 3);
+    document.querySelectorAll('#images img').forEach(i => i.onerror = () => { recette.images[n - 1] = photos.filter(u => u !== i.getAttribute('src')); afficher(); }); // photo disparue du site
+    (photos.length ? $('#gauche') : $('#cote')).append($('#utiles')); // avec une photo, les ingrédients passent sous le texte
+    recette.images?.[n]?.forEach(u => new Image().src = u); // prépare la suite
     $('#avance').innerHTML = avance(n, derniere);
     $('#position').textContent = n ? `Étape ${n} sur ${derniere}` : 'Préparation';
     $('#precedent').disabled = n === 0;
     miseEnPage();
   }
   function miseEnPage() {
-    const nb = etat.minuteurs.length, ingredients = !$('#utiles').hidden;
-    $('#cote').hidden = !nb && !ingredients;
-    $('#scene').classList.toggle('seule', !nb && !ingredients);
-    $('#cote').classList.toggle('serre', nb > 1 || nb && ingredients);
+    const nb = etat.minuteurs.length, photo = $('#images').hasChildNodes(), ingredients = !photo && !$('#utiles').hidden;
+    $('#cote').hidden = !nb && !ingredients && !photo;
+    $('#scene').classList.toggle('seule', !nb && !ingredients && !photo);
+    $('#scene').classList.toggle('photo', photo);
+    $('#cote').classList.toggle('serre', nb > 1 || nb > 0 && (ingredients || photo));
     const fin = etat.etape === derniere, occupe = fin && nb > 0;
     $('#suivant').textContent = occupe ? 'Minuteur en cours' : fin ? 'Terminer' : etat.etape ? 'Suivant' : 'Commencer';
     $('#suivant').disabled = occupe;

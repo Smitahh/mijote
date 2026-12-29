@@ -173,6 +173,7 @@ function formulaire(r) {
       temps: { ...r?.temps, total: $('#f-total').value * 60 }, portions: Number($('#f-portions').value), ingredients: lignes('#f-ingredients'), etapes: lignes('#f-etapes') };
     if (!n.titre || !n.ingredients.length || !n.etapes.length) return $('#erreur').textContent = 'Il faut un nom, au moins un ingrédient et une étape.';
     if (n.temps.total !== (r && temps(r).total || 0)) n.temps = { total: n.temps.total }; // total changé à la main : l'ancien détail ne colle plus
+    if (r && n.etapes.length !== r.etapes.length) delete n.images; // les photos ne tomberaient plus sur les bonnes étapes
     const autres = lireRecettes();
     ecrire('recettes', r ? autres.map(x => x.id === r.id ? n : x) : [n, ...autres]);
     effacer(brouillon);

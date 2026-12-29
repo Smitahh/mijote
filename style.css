@@ -160,7 +160,8 @@ textarea{resize:vertical}
 .cuisine .avance{flex:1}
 .scene{display:grid;grid-template-columns:minmax(0,1fr) 342px;gap:36px;padding:24px 36px 20px}
 .scene.seule{grid-template-columns:minmax(0,1fr)}
-#texte{overflow-y:auto;font-weight:500;line-height:1.16;letter-spacing:-.025em}
+#gauche{display:flex;flex-direction:column;gap:16px}
+#texte{flex:1;min-height:0;overflow-y:auto;font-weight:500;line-height:1.16;letter-spacing:-.025em}
 #texte h1{font-size:clamp(30px,4vw,42px);margin-bottom:20px}
 #texte p{margin:0;padding-top:6px}
 .lancer{display:inline;min-height:0;padding:0 .32em .06em;border-radius:.45em;font:inherit;font-weight:600;letter-spacing:inherit;line-height:1.1;vertical-align:baseline}
@@ -182,6 +183,17 @@ textarea{resize:vertical}
 .sonne>.verre{background:var(--bouton);color:var(--sur-bouton);animation:sonne .8s infinite alternate}
 @keyframes sonne{to{filter:brightness(1.14)}}
 #utiles{padding:14px}
+/* Étape avec photo : photo à droite, ingrédients en petit sous le texte */
+.scene.photo{grid-template-columns:minmax(0,1fr) minmax(0,44%)}
+#images:empty{display:none}
+#images{flex:1;min-height:120px;display:grid;grid-template-rows:minmax(0,1fr);gap:10px;place-items:center}
+#images.n2{grid-template-rows:repeat(2,minmax(0,1fr))}
+#images.n3{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}
+#images img{display:block;max-width:100%;max-height:100%;border-radius:18px}
+#gauche #utiles{flex:none;max-height:38%;overflow-y:auto;padding:10px;border-radius:26px}
+#gauche #utiles .coches{display:flex;flex-wrap:wrap;gap:8px}
+#gauche #utiles .coche{width:auto;min-height:48px;gap:10px;padding:4px 16px 4px 10px;border-radius:18px;font-size:18px}
+#gauche #utiles small{display:none}
 .coches{display:grid;gap:9px}
 #texte .coches{grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));grid-auto-rows:1fr} /* en em : plus le texte est gros, moins il y a de colonnes */
 #texte .coche{min-height:3em;font-size:1em}
@@ -220,6 +232,10 @@ textarea{resize:vertical}
   .cuisine header{gap:14px;padding:20px 20px 0}
   .scene,.scene.seule{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(110px,1fr) auto;gap:16px;padding:20px 20px 14px}
   #cote{max-height:calc(50vh + 48px)}
+  .scene.photo{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(110px,1fr)}
+  .scene.photo #cote{order:-1}
+  #images,#images.n2,#images.n3{flex:none;height:27vh;grid-template:minmax(0,1fr)/none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+  #gauche #utiles .coche{font-size:16px;min-height:44px}
   #cote:not(.serre) .minuteur strong:not(.long){font-size:88px}
   .coche{min-height:58px;font-size:18px}
   .cuisine nav{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px;margin:0 14px 16px;border-radius:42px}
