@@ -127,7 +127,7 @@ h1+.doux,.description+.doux{margin-top:16px!important}
 .deroule .large{padding:0 14px}
 .deroule .temps{gap:10px;padding:0 16px}
 .deroule .temps span{padding-right:10px;border-right:1px solid currentColor}
-.colonnes{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:14px;margin-top:14px}
+.colonnes{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);align-items:start;gap:14px;margin-top:14px}
 .colonnes section{padding:20px 26px 22px;border-radius:28px}
 .portions{display:flex;align-items:center;gap:8px;white-space:nowrap}
 .portions b{font-weight:600}
