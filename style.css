@@ -71,7 +71,7 @@ h3{font:600 17px/1.3 Onest,sans-serif;margin:0;overflow-wrap:anywhere}
 #theme[aria-checked=true]::after{transform:translateX(22px);box-shadow:inset -5px -3px 0 0 var(--accent)}
 #onglet[aria-current]{border-color:var(--accent);color:var(--accent)}
 .logo{position:relative;top:3px;display:flex;align-items:baseline;gap:9px;font:700 25px/46px Onest,sans-serif;letter-spacing:-.02em;text-decoration:none}
-.logo svg{flex:none;height:28px} /* posé sur la même ligne que le texte */
+.logo svg{flex:none;height:28px;overflow:visible} /* posé sur la même ligne que le texte */
 
 /* Accueil */
 .accueil{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:32px 48px;align-items:start;padding:64px 0 72px}
@@ -246,6 +246,9 @@ textarea{resize:vertical}
   .accueil{grid-template-columns:minmax(0,1fr);padding:36px 0 40px}
   .page-tete{padding:32px 0 10px}
   .page-tete input{width:100%}
+  .lien{gap:0}
+  .lien input{padding:0 4px 0 13px}
+  .lien .fort{padding:6px 16px}
   .titre{margin-top:20px;padding:14px}
   .intro{display:block;min-height:0}
   .etapes li{flex-wrap:wrap;row-gap:2px}
