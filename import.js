@@ -72,7 +72,7 @@ function raccourcir(t) {
 
 // Une note par ligne, sans le titre « Notes »
 function lireNotes(t) {
-  const notes = [...new Set(nettoyer(t).split('\n'))].filter(n => /[a-zà-ÿ]/i.test(n) && !/^(notes?|remarques?|conseils?|astuces?)\s*:?$/i.test(n)).slice(0, 15);
+  const notes = [...new Set(nettoyer(t).split('\n'))].filter(n => /[a-zà-ÿ]/i.test(n) && !/^(notes?|remarques?|conseils?|astuces?)\s*:?$/i.test(n));
   return notes.length ? notes : undefined;
 }
 
@@ -121,7 +121,7 @@ function convertir(blocs, lien, page = {}) {
     temps: { preparation: lireDuree(r.prepTime), cuisson: lireDuree(r.cookTime), total: lireDuree(r.totalTime) },
     photo,
     notes: lireNotes(page.notes),
-    complete: 3,
+    complete: 4,
     credit: { texte: 'Recette' + (photo ? ' et photo' : '') + ' : ' + new URL(lien).hostname.replace(/^www\./, ''), lien }
   };
 }
@@ -130,12 +130,12 @@ function convertir(blocs, lien, page = {}) {
 // Ingrédients, étapes et nom ne bougent pas : ils ont pu être modifiés à la main.
 async function completer() {
   let change = false;
-  for (const { id, credit } of lireRecettes().filter(r => r.credit && r.complete !== 3)) {
+  for (const { id, credit } of lireRecettes().filter(r => r.credit && r.complete !== 4)) {
     try {
       const { unite, description, temps, photo, etapes, images, notes } = await importer(credit.lien);
       ecrire('recettes', lireRecettes().map(r => r.id !== id ? r : {
-        ...r, ...(r.complete ? {} : { unite, description, temps, photo }), notes, complete: 3,
-        images: r.complete === 2 ? r.images : r.etapes.join() === etapes.join() ? images : undefined // étapes modifiées : les photos ne correspondraient plus
+        ...r, ...(r.complete ? {} : { unite, description, temps, photo }), notes: notes || r.notes, complete: 4,
+        images: r.complete >= 2 ? r.images : r.etapes.join() === etapes.join() ? images : undefined // étapes modifiées : les photos ne correspondraient plus
       }));
       change = true;
     } catch {} // site injoignable : on réessaiera à la prochaine visite
