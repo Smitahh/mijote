@@ -142,6 +142,10 @@ h1+.doux,.description+.doux{margin-top:16px!important}
 #ingredients summary{cursor:pointer;text-decoration:underline dotted;text-underline-offset:5px}
 #ingredients details p{margin:6px 0 4px;padding-left:14px;border-left:2px solid var(--accent);font-size:15px;color:var(--doux)}
 .notes{margin-top:14px;padding:20px 26px 22px;border-radius:28px}
+.notes .sous-titre{margin-top:18px;font-weight:600}
+.notes .sous-titre:first-child{margin-top:0}
+.notes .court{max-height:220px;overflow:hidden;-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent)}
+#suite{margin-top:14px}
 .notes h2{font-size:23px;margin-bottom:8px}
 .notes li{max-width:80ch;padding:5px 0}
 .page .credit{margin:20px 0 0;font-size:14px}

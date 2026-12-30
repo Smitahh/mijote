@@ -95,6 +95,9 @@ function ligneEtape(etape, precedente, n) {
   return `<li><b class="${b[0]?.type || ''}">${n}</b><span>${html(etape)}</span>${b.length ? `<div>${b.map(({ type, secondes: s }) => `<em class="${type}">${NOMS[type]} ${dureeCourte(s)}</em>`).join('')}</div>` : ''}</li>`;
 }
 
+// Un titre dans les notes : ligne courte qui finit par « : » ou écrite en majuscules
+const titreNote = n => n.length < 60 && !n.startsWith('*') && (/:$/.test(n) || /[A-ZÀ-Ý]{3}/.test(n) && n === n.toUpperCase());
+
 function fiche(r) {
   let portions = lire('cuisine-' + r.id)?.portions || r.portions;
   vue.innerHTML = `
@@ -115,8 +118,19 @@ function fiche(r) {
         <p class="doux" id="attention">Les quantités écrites dans les étapes restent celles de la recette d’origine.</p>
         <ol class="etapes">${r.etapes.map((e, i) => ligneEtape(e, r.etapes[i - 1], i + 1)).join('')}</ol></section>
     </div>
-    ${r.notes ? `<section class="notes verre"><h2>Notes</h2><ul>${r.notes.map(n => `<li>${html(n)}</li>`).join('')}</ul></section>` : ''}
+    ${r.notes ? `<section class="notes verre"><h2>Notes</h2><ul>${r.notes.map(n => `<li${titreNote(n) ? ' class="sous-titre"' : ''}>${html(n)}</li>`).join('')}</ul><button id="suite" hidden>Lire la suite</button></section>` : ''}
     ${r.credit ? `<p class="credit"><a href="${html(r.credit.lien)}">${html(r.credit.texte)}</a></p>` : ''}`;
+
+  const notes = $('.notes ul');
+  if (notes && notes.offsetHeight > 360) { // trop long : on replie
+    notes.classList.add('court');
+    $('#suite').hidden = false;
+    $('#suite').onclick = () => {
+      const court = notes.classList.toggle('court');
+      $('#suite').textContent = court ? 'Lire la suite' : 'Replier';
+      if (court) $('.notes').scrollIntoView({ block: 'nearest' });
+    };
+  }
 
   const afficherPortions = () => {
     const mot = r.unite || 'portions';
