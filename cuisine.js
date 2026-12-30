@@ -17,8 +17,11 @@ function demarrerCuisine(recette) {
     const [, nom, detail] = texte.match(/^(.+?)\s*\(([^()]+)\)\s*$/) || [, texte];
     return `<span><b>${html(nom)}</b>${detail ? `<small>${html(detail)}</small>` : ''}</span>`;
   }
-  function coches(liste) {
-    return '<div class="coches">' + liste.map(i => `<button class="coche" data-i="${i}" aria-pressed="${etat.coches.includes(i)}"><i></i>${ingredient(i)}</button>`).join('') + '</div>';
+  function coches(liste, avecNotes) {
+    return '<div class="coches">' + liste.map(i => {
+      const coche = `<button class="coche" data-i="${i}" aria-pressed="${etat.coches.includes(i)}"><i></i>${ingredient(i)}</button>`;
+      return avecNotes && noteDe(recette, recette.ingredients[i]) ? `<div class="avec-note">${coche}<button class="voir" data-note="${i}">Voir la note</button></div>` : coche;
+    }).join('') + '</div>';
   }
   function texteEtape(texte, precedente) {
     let sortie = '', fin = 0;
@@ -32,7 +35,7 @@ function demarrerCuisine(recette) {
   function afficher() {
     const n = etat.etape, tous = recette.ingredients.map((_, i) => i);
     const utiles = n && !liste ? tous.filter(i => sertDans(recette.ingredients[i], recette.etapes[n - 1])) : [];
-    $('#texte').innerHTML = n && !liste ? texteEtape(recette.etapes[n - 1], recette.etapes[n - 2]) : `<h1>${n ? 'Ingrédients' : 'Sors les ingrédients'}</h1>` + coches(tous);
+    $('#texte').innerHTML = n && !liste ? texteEtape(recette.etapes[n - 1], recette.etapes[n - 2]) : `<h1>${n ? 'Ingrédients' : 'Sors les ingrédients'}</h1>` + coches(tous, true);
     $('#texte').scrollTop = 0;
     $('#liste').hidden = !n; // à l'étape 0, la liste est déjà affichée
     $('#liste').textContent = liste ? 'Retour à l’étape' : 'Ingrédients';
@@ -90,13 +93,14 @@ function demarrerCuisine(recette) {
     ? confirmer(e.target, 'Quitter ? Rien ne sonnera', () => location.hash = 'accueil')
     : location.hash = 'recette-' + id;
   addEventListener('keydown', e => {
+    if ($('#note-cuisine').open) return;
     if (e.key === 'ArrowRight') aller(etat.etape + 1);
     if (e.key === 'ArrowLeft') aller(etat.etape - 1);
   }, ecoute);
   addEventListener('resize', ajusterTaille, ecoute);
 
   $('#scene').onclick = e => {
-    const coche = e.target.closest('.coche'), duree = e.target.closest('.lancer'), action = e.target.closest('[data-a]');
+    const coche = e.target.closest('.coche'), duree = e.target.closest('.lancer'), action = e.target.closest('[data-a]'), note = e.target.closest('.voir');
     if (coche) {
       const i = Number(coche.dataset.i), deja = etat.coches.includes(i);
       etat.coches = deja ? etat.coches.filter(x => x !== i) : [...etat.coches, i];
@@ -104,6 +108,13 @@ function demarrerCuisine(recette) {
       sauver();
     }
     if (duree) lancer(Number(duree.dataset.s), nommer(Number(duree.dataset.debut)));
+    if (note) {
+      const i = Number(note.dataset.note), nom = recette.ingredients[i];
+      $('#note-cuisine h2').textContent = ajuster(nom, etat.portions / recette.portions).replace(/\*+/g, '');
+      $('#note-cuisine p').textContent = noteDe(recette, nom);
+      $('#note-cuisine small').textContent = etat.portions !== recette.portions ? rappelNote(recette) : '';
+      $('#note-cuisine').showModal();
+    }
     if (action) agir(action.dataset.a, Number(action.dataset.i));
   };
 
@@ -187,5 +198,5 @@ function demarrerCuisine(recette) {
   changerMinuteurs();
   document.fonts.ready.then(ajusterTaille);
 
-  return () => { arret.abort(); clearInterval(tic); audio?.close(); verrou?.release(); };
+  return () => { $('#note-cuisine').close(); arret.abort(); clearInterval(tic); audio?.close(); verrou?.release(); };
 }

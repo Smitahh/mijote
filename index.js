@@ -124,6 +124,7 @@ function fiche(r) {
         <p class="doux" id="attention">Les quantités écrites dans les étapes restent celles de la recette d’origine.</p>
         <ol class="etapes">${r.etapes.map((e, i) => `<li><b class="${blocs(e, r.etapes[i - 1])[0]?.type || ''}">${i + 1}</b><span>${html(e)}</span></li>`).join('')}</ol></section>
     </div>
+    ${r.notes ? `<section class="notes verre"><h2>Notes</h2><ul>${r.notes.map(n => `<li>${html(n)}</li>`).join('')}</ul></section>` : ''}
     ${r.credit ? `<p class="credit"><a href="${html(r.credit.lien)}">${html(r.credit.texte)}</a></p>` : ''}`;
 
   const afficherPortions = () => {
@@ -131,7 +132,10 @@ function fiche(r) {
     $('#nb').textContent = portions + ' ' + (portions > 1 ? mot.replace(/[^sx]$/, '$&s') : mot.replace(/s$/, ''));
     $('#moins').disabled = portions <= 1;
     $('#attention').hidden = portions === r.portions;
-    $('#ingredients').innerHTML = r.ingredients.map(i => `<li>${html(ajuster(i, portions / r.portions))}</li>`).join('');
+    $('#ingredients').innerHTML = r.ingredients.map(i => {
+      const texte = html(ajuster(i, portions / r.portions)), note = noteDe(r, i);
+      return `<li>${note ? `<details><summary>${texte}</summary><p>${html(note)}${portions !== r.portions ? ' ' + rappelNote(r) : ''}</p></details>` : texte}</li>`;
+    }).join('');
   };
   $('#moins').onclick = () => { portions--; afficherPortions(); };
   $('#plus').onclick = () => { portions++; afficherPortions(); };

@@ -70,6 +70,12 @@ function raccourcir(t) {
   return point > 80 ? coupe.slice(0, point + 1) : coupe.replace(/\s\S*$/, '') + '…';
 }
 
+// Une note par ligne, sans le titre « Notes »
+function lireNotes(t) {
+  const notes = [...new Set(nettoyer(t).split('\n'))].filter(n => /[a-zà-ÿ]/i.test(n) && !/^(notes?|remarques?|conseils?|astuces?)\s*:?$/i.test(n)).slice(0, 15);
+  return notes.length ? notes : undefined;
+}
+
 function convertir(blocs, lien, page = {}) {
   let r;
   for (const bloc of blocs) {
@@ -114,21 +120,22 @@ function convertir(blocs, lien, page = {}) {
     description: raccourcir(r.description || page.description),
     temps: { preparation: lireDuree(r.prepTime), cuisson: lireDuree(r.cookTime), total: lireDuree(r.totalTime) },
     photo,
-    complete: 2,
+    notes: lireNotes(page.notes),
+    complete: 3,
     credit: { texte: 'Recette' + (photo ? ' et photo' : '') + ' : ' + new URL(lien).hostname.replace(/^www\./, ''), lien }
   };
 }
 
-// Les recettes importées avant l'ajout des temps, de la description ou des photos d'étapes sont relues une fois.
+// Les recettes importées avant l'ajout des temps, de la description des photos d'étapes ou des notes sont relues une fois.
 // Ingrédients, étapes et nom ne bougent pas : ils ont pu être modifiés à la main.
 async function completer() {
   let change = false;
-  for (const { id, credit } of lireRecettes().filter(r => r.credit && r.complete !== 2)) {
+  for (const { id, credit } of lireRecettes().filter(r => r.credit && r.complete !== 3)) {
     try {
-      const { unite, description, temps, photo, etapes, images } = await importer(credit.lien);
+      const { unite, description, temps, photo, etapes, images, notes } = await importer(credit.lien);
       ecrire('recettes', lireRecettes().map(r => r.id !== id ? r : {
-        ...r, ...(r.complete ? {} : { unite, description, temps, photo }), complete: 2,
-        images: r.etapes.join() === etapes.join() ? images : undefined // étapes modifiées : les photos ne correspondraient plus
+        ...r, ...(r.complete ? {} : { unite, description, temps, photo }), notes, complete: 3,
+        images: r.complete === 2 ? r.images : r.etapes.join() === etapes.join() ? images : undefined // étapes modifiées : les photos ne correspondraient plus
       }));
       change = true;
     } catch {} // site injoignable : on réessaiera à la prochaine visite

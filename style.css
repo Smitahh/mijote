@@ -138,6 +138,11 @@ h1+.doux,.description+.doux{margin-top:16px!important}
 .etapes li{display:flex;gap:12px;padding:7px 0}
 .etapes b{flex:none;width:26px;height:26px;margin-top:-1px;border-radius:13px;text-align:center;font-size:14px;font-weight:600;line-height:26px}
 .etapes span{max-width:72ch}
+#ingredients summary{cursor:pointer;text-decoration:underline dotted;text-underline-offset:5px}
+#ingredients details p{margin:6px 0 4px;padding-left:14px;border-left:2px solid var(--accent);font-size:15px;color:var(--doux)}
+.notes{margin-top:14px;padding:20px 26px 22px;border-radius:28px}
+.notes h2{font-size:23px;margin-bottom:8px}
+.notes li{max-width:80ch;padding:5px 0}
 .page .credit{margin:20px 0 0;font-size:14px}
 
 /* Formulaire */
@@ -160,7 +165,7 @@ textarea{resize:vertical}
 .cuisine .avance{flex:1}
 .scene{display:grid;grid-template-columns:minmax(0,1fr) 342px;gap:36px;padding:24px 36px 20px}
 .scene.seule{grid-template-columns:minmax(0,1fr)}
-#gauche{display:flex;flex-direction:column;gap:16px}
+#gauche{display:flex;flex-direction:column;gap:16px;min-height:0}
 #texte{flex:1;min-height:0;overflow-y:auto;font-weight:500;line-height:1.16;letter-spacing:-.025em}
 #texte h1{font-size:clamp(30px,4vw,42px);margin-bottom:20px}
 #texte p{margin:0;padding-top:6px}
@@ -203,6 +208,17 @@ textarea{resize:vertical}
 .coche small{display:block;margin-top:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.72em;font-weight:400;line-height:1.3;color:var(--doux)}
 .coche[aria-pressed=true] small{color:inherit}
 .coche{justify-content:flex-start;gap:16px;width:100%;min-height:68px;padding:8px 18px;border-color:var(--trait);border-radius:24px;font-size:20px;font-weight:500;letter-spacing:0;text-align:left}
+/* Ingrédient expliqué par une note du site */
+.avec-note{position:relative;display:grid}
+#texte .coches:has(.avec-note){grid-auto-rows:auto} /* le bouton n'agrandit que sa ligne */
+#texte .avec-note .coche{padding-bottom:54px}
+.voir{position:absolute;left:14px;bottom:10px;min-height:44px;padding:4px 18px;font-size:17px}
+#note-cuisine{width:min(720px,calc(100vw - 32px));max-height:calc(100vh - 32px);padding:28px 32px;border:1px solid var(--bord);border-radius:32px;background:var(--uni);color:var(--texte);font-size:24px;line-height:1.4;overflow-y:auto}
+#note-cuisine::backdrop{background:rgba(0,0,0,.6)}
+#note-cuisine h2{font-size:30px}
+#note-cuisine p{margin:14px 0}
+#note-cuisine small{display:block;font-size:18px;color:var(--doux)}
+#note-cuisine .fort{margin-top:18px}
 .coche i{flex:none;display:grid;place-items:center;width:30px;height:30px;border:2px solid var(--doux);border-radius:9px}
 .coche[aria-pressed=true]{color:var(--vert);text-decoration:line-through}
 .coche[aria-pressed=true] i{border-color:var(--patine);background:var(--patine)}

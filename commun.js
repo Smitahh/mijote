@@ -155,6 +155,14 @@ function ajuster(ingredient, facteur) {
   return (environ || '') + resultat.replace(new RegExp('^([\\d.,½¼¾]+\\s*(?:kg|g|cl|ml|dl|l)\\s*\\()' + N + '(?![\\d.,]*\\s*%)'), (_, avant, n) => avant + joli(nombre(n) * facteur));
 }
 
+// --- Notes : « cake flour* » renvoie à la note qui commence par « * », « ** » à celle qui commence par « ** » ---
+const etoiles = t => t.match(/\*+/)?.[0];
+function noteDe(r, ingredient) {
+  const e = etoiles(ingredient);
+  return e && r.notes?.find(n => n.match(/^\s*(\*+)/)?.[1] === e)?.replace(/^\s*\*+\s*/, '');
+}
+const rappelNote = r => `Quantités de la note prévues pour ${r.portions} ${r.unite || 'portions'}.`;
+
 // --- Quels ingrédients servent à cette étape ? On cherche leur nom dans le texte. ---
 const simple = t => t.toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 // Le « é » final est gardé (codé « eqq ») : « fariné » n'est pas « farine », « beurrée » n'est pas « beurre »
