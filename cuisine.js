@@ -31,11 +31,19 @@ function demarrerCuisine(recette) {
     }
     return '<p>' + sortie + html(texte.slice(fin)) + '</p>';
   }
+  // Étape de cuisson sans temps : un minuteur à régler, qui part du temps de cuisson du site
+  const sansTemps = cuissonsSansTemps(recette), minutes = {}, cuissonSite = recette.temps?.cuisson;
+  function regler(n) {
+    if (!sansTemps.includes(n - 1)) return '';
+    minutes[n] ??= Math.max(1, Math.round((cuissonSite || 600) / 60));
+    return `<div class="regler"><p>${cuissonSite ? `Temps non précisé dans l’étape. La recette annonce ${dureeCourte(cuissonSite)} de cuisson en tout.` : 'Temps non précisé dans la recette. Règle-le toi-même.'}</p>
+      <button data-min="-1" aria-label="Une minute de moins">−</button><button class="fort" id="partir">Lancer ${dureeCourte(minutes[n] * 60)}</button><button data-min="1" aria-label="Une minute de plus">+</button></div>`;
+  }
   let liste = false; // liste complète des ingrédients, ouverte par le bouton du haut
   function afficher() {
     const n = etat.etape, tous = recette.ingredients.map((_, i) => i);
     const utiles = n && !liste ? tous.filter(i => sertDans(recette.ingredients[i], recette.etapes[n - 1])) : [];
-    $('#texte').innerHTML = n && !liste ? texteEtape(recette.etapes[n - 1], recette.etapes[n - 2]) : `<h1>${n ? 'Ingrédients' : 'Sors les ingrédients'}</h1>` + coches(tous, true);
+    $('#texte').innerHTML = n && !liste ? texteEtape(recette.etapes[n - 1], recette.etapes[n - 2]) + regler(n) : `<h1>${n ? 'Ingrédients' : 'Sors les ingrédients'}</h1>` + coches(tous, true);
     $('#texte').scrollTop = 0;
     $('#liste').hidden = !n; // à l'étape 0, la liste est déjà affichée
     $('#liste').textContent = liste ? 'Retour à l’étape' : 'Ingrédients';
@@ -101,13 +109,18 @@ function demarrerCuisine(recette) {
   addEventListener('resize', ajusterTaille, ecoute);
 
   $('#scene').onclick = e => {
-    const coche = e.target.closest('.coche'), duree = e.target.closest('.lancer'), action = e.target.closest('[data-a]'), note = e.target.closest('.voir');
+    const coche = e.target.closest('.coche'), duree = e.target.closest('.lancer'), action = e.target.closest('[data-a]'), note = e.target.closest('.voir'), min = e.target.closest('[data-min]');
     if (coche) {
       const i = Number(coche.dataset.i), deja = etat.coches.includes(i);
       etat.coches = deja ? etat.coches.filter(x => x !== i) : [...etat.coches, i];
       coche.setAttribute('aria-pressed', !deja);
       sauver();
     }
+    if (min) {
+      minutes[etat.etape] = Math.max(1, minutes[etat.etape] + Number(min.dataset.min));
+      $('#partir').textContent = 'Lancer ' + dureeCourte(minutes[etat.etape] * 60);
+    }
+    if (e.target.closest('#partir')) lancer(minutes[etat.etape] * 60, 'Cuisson, étape ' + etat.etape);
     if (duree) lancer(Number(duree.dataset.s), nommer(Number(duree.dataset.debut)));
     if (note) {
       const i = Number(note.dataset.note), nom = recette.ingredients[i];

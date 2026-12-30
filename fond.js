@@ -23,9 +23,9 @@ void main() {
   vec3 s = mix(vec3(.075, .043, .032), vec3(.27, .125, .07), v * place);
   s = mix(s, vec3(.76, .40, .22), lum * lum * v * .72 * place) + vec3(1., .80, .62) * reflet * .34 * place;
   s = mix(s, vec3(.20, .45, .39), vert * .5);
-  vec3 j = mix(vec3(.955, .96, .96), vec3(.90, .80, .745), v * place * .85);
-  j = mix(j, vec3(.80, .50, .35), lum * lum * v * .5 * place) + reflet * .26 * place;
-  j = mix(j, vec3(.50, .70, .64), vert * .4);
+  vec3 j = mix(vec3(.955, .96, .96), vec3(.885, .745, .665), v * place * .9);
+  j = mix(j, vec3(.78, .44, .28), lum * lum * v * .68 * place) + reflet * .26 * place;
+  j = mix(j, vec3(.42, .67, .60), vert * .55);
   gl_FragColor = vec4(mix(s, j, clair) + (grain(gl_FragCoord.xy + .5) - .5) * .012, 1.); // grain : évite les bandes
 }`;
 

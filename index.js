@@ -19,7 +19,7 @@ function accueil() {
       <div><h1>Qu’est-ce qu’on&nbsp;cuisine&nbsp;?</h1>
         <p class="accroche">Toutes tes recettes, sans le bruit.</p>
         <form class="lien verre" id="import"><label for="lien">Lien de la recette</label>
-          <input id="lien" inputmode="url" autocomplete="off" placeholder="Colle un lien" required><button class="fort">Ajouter</button></form>
+          <input id="lien" inputmode="url" autocomplete="off" placeholder="Colle un lien de recette" required><button class="fort">Ajouter</button></form>
         <p class="note" id="note" role="status">${message}</p>
         <a class="main" href="#nouvelle">Ou l’écrire à la main</a></div>
       ${r ? `<section class="encours verre">
@@ -90,9 +90,10 @@ function lignesTemps(r) {
 }
 
 // Une étape, avec ses temps de cuisson et de repos à droite (dessous sur téléphone)
-function ligneEtape(etape, precedente, n) {
-  const b = blocs(etape, precedente);
-  return `<li><b class="${b[0]?.type || ''}">${n}</b><span>${html(etape)}</span>${b.length ? `<div>${b.map(({ type, secondes: s }) => `<em class="${type}">${NOMS[type]} ${dureeCourte(s)}</em>`).join('')}</div>` : ''}</li>`;
+// sansTemps : l'étape cuit quelque chose sans dire combien de temps. S'il n'y en a qu'une, c'est le temps de cuisson du site.
+function ligneEtape(etape, precedente, n, sansTemps, secondes) {
+  const b = [...(sansTemps ? [{ type: 'cuisson', secondes }] : []), ...blocs(etape, precedente)];
+  return `<li><b class="${b[0]?.type || ''}">${n}</b><span>${html(etape)}</span>${b.length ? `<div>${b.map(({ type, secondes: s }) => `<em class="${type}">${NOMS[type]}${s ? ' ' + dureeCourte(s) : ''}</em>`).join('')}</div>` : ''}</li>`;
 }
 
 // Un titre dans les notes : ligne courte qui finit par « : » ou écrite en majuscules
@@ -100,6 +101,7 @@ const titreNote = n => n.length < 60 && !n.startsWith('*') && (/:$/.test(n) || /
 
 function fiche(r) {
   let portions = lire('cuisine-' + r.id)?.portions || r.portions;
+  const sansTemps = cuissonsSansTemps(r);
   vue.innerHTML = `
     <section class="titre verre">
       <div class="intro">
@@ -116,7 +118,7 @@ function fiche(r) {
         <ul id="ingredients"></ul></section>
       <section class="verre"><div class="tete"><h2>Étapes</h2></div>
         <p class="doux" id="attention">Les quantités écrites dans les étapes restent celles de la recette d’origine.</p>
-        <ol class="etapes">${r.etapes.map((e, i) => ligneEtape(e, r.etapes[i - 1], i + 1)).join('')}</ol></section>
+        <ol class="etapes">${r.etapes.map((e, i) => ligneEtape(e, r.etapes[i - 1], i + 1, sansTemps.includes(i), sansTemps.length === 1 && r.temps?.cuisson)).join('')}</ol></section>
     </div>
     ${r.notes ? `<section class="notes verre"><h2>Notes</h2><ul>${r.notes.map(n => `<li${titreNote(n) ? ' class="sous-titre"' : ''}>${html(n)}</li>`).join('')}</ul><button id="suite" hidden>Lire la suite</button></section>` : ''}
     ${r.credit ? `<p class="credit"><a href="${html(r.credit.lien)}">${html(r.credit.texte)}</a></p>` : ''}`;
@@ -127,7 +129,7 @@ function fiche(r) {
     $('#suite').hidden = false;
     $('#suite').onclick = () => {
       const court = notes.classList.toggle('court');
-      $('#suite').textContent = court ? 'Lire la suite' : 'Replier';
+      $('#suite').textContent = court ? 'Lire la suite' : 'Réduire';
       if (court) $('.notes').scrollIntoView({ block: 'nearest' });
     };
   }

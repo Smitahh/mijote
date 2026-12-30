@@ -101,6 +101,14 @@ function blocs(etape, precedente) {
 }
 const NOMS = { cuisson: 'Cuisson', repos: 'Repos' };
 
+// --- Recettes sans aucun temps de cuisson dans les étapes : on repère les étapes où l'on cuit quelque chose ---
+// Seulement les gestes (« faire revenir »), pas « une fois cuites » ni « avant de cuire ».
+const GESTE = /(?<!\b(?:avant de|apres avoir|pour|sans|a)\s(?:faire |les? |la )?)\b(cuire|cuisez|enfourne[rz]|mijote[rz]|bouillir|porte[rz] a ebullition|fremir|grille[rz]|rotir|poele[rz]|dore[rz]|revenir|rissole[rz]|blanchir|poche[rz]|frire|saisir|braise[rz]|compoter|reduire|fondre|(?:re)?chauffe[rz](?! (?:le|votre|un) four)|suer|gratiner|(?:mett|remett|pass|plac|gliss)\w*[^.]{0,40} au four)\b/;
+function cuissonsSansTemps(r) {
+  if (r.etapes.some((e, i) => blocs(e, r.etapes[i - 1]).some(b => b.type === 'cuisson'))) return [];
+  return r.etapes.flatMap((e, i) => GESTE.test(simple(sansConseils(e))) ? i : []);
+}
+
 // --- Temps de la recette : ceux du site. Le repos trouvé dans les étapes est ajouté à part si le site l'a oublié. ---
 function temps(r) {
   const site = r.temps || {}, vu = { cuisson: 0, repos: 0 };
