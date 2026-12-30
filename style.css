@@ -14,7 +14,6 @@
   --bord:rgba(255,236,224,.38);--ombre:rgba(0,0,0,.45);
   --reflets:inset 0 1.5px 0 rgba(255,246,238,.55),inset 0 0 26px rgba(255,220,196,.12),inset 0 -1px 0 rgba(255,236,224,.18);
   --creux:rgba(255,240,230,.12);--vide:rgba(255,240,230,.24);--trait:rgba(255,235,220,.18);--liseret:transparent;
-  --barre:linear-gradient(90deg,#24130d,#4b2a1c 45%,#26140e);
 }
 :root[data-mode=clair]{
   color-scheme:light;
@@ -27,7 +26,6 @@
   --bord:rgba(255,255,255,.95);--ombre:rgba(74,44,30,.22);
   --reflets:inset 0 1.5px 0 #fff,inset 0 0 22px rgba(255,255,255,.3),0 0 0 1px rgba(90,50,32,.09);
   --creux:rgba(60,30,18,.09);--vide:rgba(60,30,18,.2);--trait:rgba(60,30,18,.16);--liseret:rgba(255,255,255,.75);
-  --barre:linear-gradient(90deg,#d3a892,#f3ddd1 45%,#d6ad98);
 }
 
 /* ---------- Base ---------- */
@@ -49,13 +47,9 @@ button:disabled{opacity:.45;cursor:default;filter:none}
 .danger{color:var(--alerte)}
 .doux{color:var(--doux)}
 
-/* ---------- Fond : barres ---------- */
-#fond{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--fond)}
-.barres{position:absolute;left:69%;top:51%;height:200vmax;display:flex;gap:1.4em;font-size:clamp(8px,.78vw,15px);transform:translate(-50%,-50%) rotate(24deg)}
-.barres i{width:4.6em;border-radius:3em;background:var(--barre);box-shadow:0 3em 6em var(--ombre)}
-.barres i:nth-child(1){opacity:.4}.barres i:nth-child(2){opacity:.55}.barres i:nth-child(3){opacity:.7}.barres i:nth-child(4){opacity:.85}
-.barres i:nth-child(8){width:15em;background:linear-gradient(90deg,#6a2c16,#c9703f 30%,#ffd9ba 47%,#d98350 60%,#7a3419)}
-.barres i:nth-child(9){width:6em;background:linear-gradient(90deg,#1b4d45,#559c8b 35%,#bfe8da 49%,#559c8b 62%,#194840)}
+/* ---------- Fond : soie (fond.js) ---------- */
+#fond{position:fixed;inset:0;height:100lvh;z-index:-1;overflow:hidden;background:var(--fond)}
+#toile{display:block;width:100%;height:100%}
 
 /* ---------- Pages ---------- */
 /* Site normal : tailles courantes. Le grand format est réservé au mode cuisine. */
@@ -240,7 +234,6 @@ textarea{resize:vertical}
   .haut{padding-top:18px}
   .haut nav{gap:8px}
   .haut button,.haut .bouton{padding:6px 14px;font-size:14px}
-  .barres{left:79%;top:53%}
   .accueil{grid-template-columns:minmax(0,1fr);padding:36px 0 40px}
   .page-tete{padding:32px 0 10px}
   .page-tete input{width:100%}
