@@ -81,30 +81,18 @@ function mesRecettes() {
   afficher();
 }
 
-// La barre des étapes : un bloc par cuisson ou repos, un rond pour les autres.
-// Au-delà de 12 étapes, la place manque : les ronds qui se suivent sont regroupés (« 1 à 10 »).
-function deroule(r) {
-  let sortie = '', ronds = [];
-  const poser = () => {
-    sortie += r.etapes.length > 12 && ronds.length > 2 ? `<li class="rond large">${ronds[0]} à ${ronds.at(-1)}</li>` : ronds.map(n => `<li class="rond">${n}</li>`).join('');
-    ronds = [];
-  };
-  r.etapes.forEach((e, i) => {
-    const b = blocs(e, r.etapes[i - 1]);
-    if (!b.length) return ronds.push(i + 1);
-    poser();
-    sortie += b.map(({ type, secondes: s }) => `<li class="temps ${type}"><span>${i + 1}</span>${NOMS[type]} ${dureeCourte(s)}</li>`).join('');
-  });
-  poser();
-  return sortie;
-}
-
 // Temps total en grand, détail en dessous
 function lignesTemps(r) {
   const t = temps(r);
   const detail = [t.preparation && dureeCourte(t.preparation) + ' de préparation', t.cuisson && dureeCourte(t.cuisson) + ' de cuisson', !t.enPlus && t.repos && dureeCourte(t.repos) + ' de repos'].filter(Boolean).join(', ');
   if (t.total) return `<p class="total">${tempsTotal(r)}${t.enPlus ? '' : ' au total'}</p>${detail ? `<p class="doux">${detail}</p>` : ''}${t.doute ? `<p class="doux">À vérifier : une étape demande à elle seule ${dureeCourte(t.doute)} de cuisson.</p>` : ''}`;
   return `<p class="doux">Temps total non indiqué.${detail ? ` D’après les étapes : ${detail}.` : ''}</p>`;
+}
+
+// Une étape, avec ses temps de cuisson et de repos à droite (dessous sur téléphone)
+function ligneEtape(etape, precedente, n) {
+  const b = blocs(etape, precedente);
+  return `<li><b class="${b[0]?.type || ''}">${n}</b><span>${html(etape)}</span>${b.length ? `<div>${b.map(({ type, secondes: s }) => `<em class="${type}">${NOMS[type]} ${dureeCourte(s)}</em>`).join('')}</div>` : ''}</li>`;
 }
 
 function fiche(r) {
@@ -118,7 +106,6 @@ function fiche(r) {
           ${lignesTemps(r)}
           <div class="actions"><button class="fort" id="cuisiner">Cuisiner</button><a class="bouton" href="#modifier-${r.id}">Modifier</a></div></div>
       </div>
-      <ol class="deroule" aria-label="Déroulé">${deroule(r)}</ol>
     </section>
     <div class="colonnes">
       <section class="verre"><div class="tete"><h2>Ingrédients</h2>
@@ -126,7 +113,7 @@ function fiche(r) {
         <ul id="ingredients"></ul></section>
       <section class="verre"><div class="tete"><h2>Étapes</h2></div>
         <p class="doux" id="attention">Les quantités écrites dans les étapes restent celles de la recette d’origine.</p>
-        <ol class="etapes">${r.etapes.map((e, i) => `<li><b class="${blocs(e, r.etapes[i - 1])[0]?.type || ''}">${i + 1}</b><span>${html(e)}</span></li>`).join('')}</ol></section>
+        <ol class="etapes">${r.etapes.map((e, i) => ligneEtape(e, r.etapes[i - 1], i + 1)).join('')}</ol></section>
     </div>
     ${r.notes ? `<section class="notes verre"><h2>Notes</h2><ul>${r.notes.map(n => `<li>${html(n)}</li>`).join('')}</ul></section>` : ''}
     ${r.credit ? `<p class="credit"><a href="${html(r.credit.lien)}">${html(r.credit.texte)}</a></p>` : ''}`;
