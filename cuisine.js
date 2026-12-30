@@ -86,6 +86,7 @@ function demarrerCuisine(recette) {
     if (etat.etape < derniere) return aller(etat.etape + 1);
     effacer('en-cours');
     effacer(cle);
+    message = 'C’est prêt. Bonne dégustation.';
     location.hash = 'accueil';
   };
   $('#liste').onclick = () => { liste = !liste; afficher(); };

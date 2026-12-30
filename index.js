@@ -1,5 +1,6 @@
 // Accueil, fiche recette et formulaire. L'adresse (#...) choisit la vue.
 const vue = $('#vue');
+let message = ''; // dit une fois sur l'accueil, à la fin d'une recette
 let arreter; // arrête ce qui tourne dans la vue en cours (minuteurs, son)
 appliquerMode(document.documentElement.dataset.mode); // écrit le texte du bouton
 $('#theme').onclick = changerMode;
@@ -16,9 +17,10 @@ function accueil() {
   vue.innerHTML = `
     <div class="accueil">
       <div><h1>Qu’est-ce qu’on&nbsp;cuisine&nbsp;?</h1>
+        <p class="accroche">Toutes tes recettes, sans le bruit.</p>
         <form class="lien verre" id="import"><label for="lien">Lien de la recette</label>
-          <input id="lien" inputmode="url" autocomplete="off" placeholder="Lien d’une recette" required><button class="fort">Ajouter</button></form>
-        <p class="note" id="note" role="status"></p>
+          <input id="lien" inputmode="url" autocomplete="off" placeholder="Colle un lien" required><button class="fort">Ajouter</button></form>
+        <p class="note" id="note" role="status">${message}</p>
         <a class="main" href="#nouvelle">Ou l’écrire à la main</a></div>
       ${r ? `<section class="encours verre">
         <span>En cours, ${etat.etape ? `étape ${etat.etape} sur ${r.etapes.length}` : 'préparation'}</span>
@@ -31,11 +33,13 @@ function accueil() {
       <ul class="recettes">${recettes.slice(0, 3).map(carte).join('')}</ul>`
     : '<p class="doux">Tes recettes apparaîtront ici. Colle un premier lien pour commencer.</p>'}`;
 
+  message = '';
+
   $('#import').onsubmit = async ev => {
     ev.preventDefault();
     const bouton = $('#import button'), note = $('#note');
     bouton.disabled = true;
-    note.textContent = 'Lecture de la page…';
+    note.textContent = 'On garde l’essentiel…';
     try {
       const n = await importer($('#lien').value);
       const toutes = lireRecettes(), adresse = r => r.credit?.lien.replace(/^https?:\/\/(www\.)?|#.*$|\/$/g, '');
