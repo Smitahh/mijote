@@ -145,8 +145,8 @@ function mesRecettes() {
       $('#selectionner').hidden = !recettes.length;
     }
     if (!selection) return;
-    $('#nombre').textContent = n + (n > 1 ? ' sélectionnées' : ' sélectionnée');
-    $('#tout').textContent = n && n === cartes.length ? 'Tout décocher' : 'Tout cocher';
+    $('#nombre').textContent = n + (n > 1 ? ' recettes' : ' recette');
+    $('#tout').textContent = n && n === cartes.length ? 'Tout désélectionner' : 'Tout sélectionner';
     $('#tout').disabled = !cartes.length;
     $('#ranger').innerHTML = '<option value="" hidden>Catégorie</option>' + optionsCategorie();
     $('#ranger').disabled = $('#jeter').disabled = !n;
