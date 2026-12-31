@@ -399,11 +399,11 @@ const TEXTES = {
     <h2>Recettes et photos</h2><p>Les recettes importées appartiennent à leurs auteurs. Le site d’origine est cité et lié sous chaque recette importée par un lien.</p>`,
   confidentialite: `<h1>Confidentialité</h1>
     <p>Mijote n’a ni publicité, ni mesure d’audience, ni cookie.</p>
-    <h2>Tes recettes</h2><p>Elles sont enregistrées dans ton navigateur, sur ton appareil. Personne d’autre n’y a accès. Effacer les données du navigateur les supprime.</p>
-    <h2>Ajouter un lien</h2><p>L’adresse de la page passe par un relais hébergé chez Cloudflare, qui lit la recette et te la renvoie. Mijote ne garde ni l’adresse ni la recette.</p>
+    <h2>Vos recettes</h2><p>Elles sont enregistrées dans votre navigateur, sur votre appareil. Personne d’autre n’y a accès. Effacer les données du navigateur les supprime.</p>
+    <h2>Ajouter un lien</h2><p>L’adresse de la page passe par un relais hébergé chez Cloudflare, qui lit la recette et vous la renvoie. Mijote ne garde ni l’adresse ni la recette.</p>
     <h2>Lire une photo</h2><p>La photo est envoyée à ce même relais, lue automatiquement par une intelligence artificielle de Cloudflare, puis oubliée : Mijote ne la garde pas. Cloudflare indique ne pas utiliser ces contenus pour entraîner des modèles.</p>
-    <h2>Adresse IP</h2><p>Comme pour tout site, ton adresse IP est visible par les serveurs contactés : GitHub, qui l’enregistre pour des raisons de sécurité, Cloudflare, et les sites d’origine dont les photos sont affichées.</p>
-    <h2>Questions</h2><p>Écris sur ${CONTACT}. Cette page est publique : n’y mets rien de personnel.</p>`
+    <h2>Adresse IP</h2><p>Comme pour tout site, votre adresse IP est visible par les serveurs contactés : GitHub, qui l’enregistre pour des raisons de sécurité, Cloudflare, et les sites d’origine dont les photos sont affichées.</p>
+    <h2>Questions</h2><p>Écrivez sur ${CONTACT}. Cette page est publique : n’y mettez rien de personnel.</p>`
 };
 
 function router() {
