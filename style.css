@@ -32,6 +32,8 @@
 *{box-sizing:border-box;min-width:0}
 html{background:var(--uni)}
 html:has(#page:not([hidden])){overflow-y:scroll} /* la barre de défilement reste en place : la page ne se décale plus */
+html{-webkit-tap-highlight-color:transparent} /* pas de rectangle bleu au toucher : les boutons s’enfoncent à la place */
+:is(button,.bouton,.verre):active{transform:scale(.97);filter:brightness(1.12)}
 body{position:relative;margin:0;min-height:100vh;color:var(--texte);font:18px/1.45 Onest,system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.08;letter-spacing:-.015em;margin:0;text-wrap:balance;overflow-wrap:anywhere}
 ul,ol{list-style:none;margin:0;padding:0}
@@ -220,9 +222,9 @@ textarea{resize:vertical}
 .coche{justify-content:flex-start;gap:16px;width:100%;min-height:68px;padding:8px 18px;border-color:var(--trait);border-radius:24px;font-size:20px;font-weight:500;letter-spacing:0;text-align:left}
 /* Ingrédient expliqué par une note du site */
 .avec-note{position:relative;display:grid}
-#texte .coches:has(.avec-note){grid-auto-rows:auto} /* le bouton n'agrandit que sa ligne */
-#texte .avec-note .coche{padding-bottom:54px}
-.voir{position:absolute;left:14px;bottom:10px;min-height:44px;padding:4px 18px;font-size:17px}
+#texte .avec-note .coche{padding-right:62px}
+.voir{position:absolute;right:12px;top:calc(50% - 20px);width:40px;min-height:40px;padding:0;border-color:var(--accent);color:var(--accent);font-size:19px}
+.voir::after{content:"";position:absolute;inset:-8px} /* zone à toucher plus grande que le rond */
 #note-cuisine{width:min(720px,calc(100vw - 32px));max-height:calc(100vh - 32px);padding:28px 32px;border:1px solid var(--bord);border-radius:32px;background:var(--uni);color:var(--texte);font-size:24px;line-height:1.4;overflow-y:auto}
 #note-cuisine::backdrop{background:rgba(0,0,0,.6)}
 #note-cuisine h2{font-size:30px}
@@ -267,7 +269,11 @@ textarea{resize:vertical}
   .scene.photo #cote{order:-1}
   #images,#images.n2,#images.n3{flex:none;height:27vh;padding:0;place-items:center;align-content:normal;grid-template:minmax(0,1fr)/none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
   #gauche #utiles .coche{font-size:16px;min-height:44px}
-  #cote:not(.serre) .minuteur strong:not(.long){font-size:88px}
+  .minuteur{gap:10px}
+  .minuteur>.verre{padding:12px 12px 14px;border-radius:26px}
+  #cote:not(.serre) .minuteur strong{font-size:56px}
+  .minuteur span{margin-top:2px;font-size:17px}
+  .minuteur button{min-height:48px;padding:6px 22px;font-size:17px}
   .coche{min-height:58px;font-size:18px}
   .cuisine nav{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px;margin:0 14px 16px;border-radius:42px}
   .cuisine nav p{grid-column:1/-1;order:-1;padding-top:4px;font-size:18px}

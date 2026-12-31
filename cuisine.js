@@ -20,7 +20,7 @@ function demarrerCuisine(recette) {
   function coches(liste, avecNotes) {
     return '<div class="coches">' + liste.map(i => {
       const coche = `<button class="coche" data-i="${i}" aria-pressed="${etat.coches.includes(i)}"><i></i>${ingredient(i)}</button>`;
-      return avecNotes && noteDe(recette, recette.ingredients[i]) ? `<div class="avec-note">${coche}<button class="voir" data-note="${i}">Voir la note</button></div>` : coche;
+      return avecNotes && noteDe(recette, recette.ingredients[i]) ? `<div class="avec-note">${coche}<button class="voir" data-note="${i}" aria-label="Voir la note">i</button></div>` : coche;
     }).join('') + '</div>';
   }
   function texteEtape(texte, precedente) {
