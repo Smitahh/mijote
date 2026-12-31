@@ -78,7 +78,7 @@ function demarrerCuisine(recette) {
     const grand = innerWidth > 760, ingredients = !etat.etape || liste;
     let taille = ingredients ? (grand ? 34 : 22) : grand ? Math.max(54, Math.min(88, Math.round(innerHeight * .09))) : 39; // grand écran, grand texte
     const mini = ingredients ? 17 : 22;
-    do t.style.fontSize = taille + 'px'; while (t.scrollHeight > t.clientHeight && (taille -= 1) >= mini);
+    do t.style.fontSize = taille + 'px'; while ((t.scrollHeight > t.clientHeight || t.scrollWidth > t.clientWidth) && (taille -= 1) >= mini);
   }
 
   // --- Navigation ---

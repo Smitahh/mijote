@@ -177,7 +177,8 @@ textarea{resize:vertical}
 #texte h1{font-size:clamp(30px,4vw,42px);margin-bottom:20px}
 #texte p{margin:0;padding-top:6px}
 .regler{display:flex;align-items:center;gap:14px;margin-top:.5em}
-.regler [data-min]{width:52px;min-height:52px;padding:0;font-size:26px;letter-spacing:0}
+#partir{flex:none;white-space:nowrap}
+.regler [data-min]{flex:none;width:52px;min-height:52px;padding:0;font-size:26px;letter-spacing:0}
 .lancer{display:inline;min-height:0;padding:0 .32em .06em;border-radius:.45em;font:inherit;font-weight:600;letter-spacing:inherit;line-height:1.1;vertical-align:baseline}
 #cote{overflow-y:auto;display:flex;flex-direction:column;gap:14px;margin:-24px -24px -10px;padding:24px 24px 10px} /* marge : ne pas couper les ombres */
 #minuteurs{display:grid;gap:14px}
