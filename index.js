@@ -151,7 +151,17 @@ function mesRecettes() {
     $('#ranger').innerHTML = '<option value="" hidden>Catégorie</option>' + optionsCategorie();
     $('#ranger').disabled = $('#jeter').disabled = !n;
   }
-  const modeSelection = oui => { selection = oui ? new Set() : null; afficher(); };
+  // Les cartes glissent vers leur nouvelle place au lieu de sauter
+  function afficherEnGlissant() {
+    const cle = a => a.getAttribute('href'), places = new Map([...document.querySelectorAll('#resultats a.verre')].map(a => [cle(a), a.getBoundingClientRect()]));
+    afficher();
+    document.querySelectorAll('#resultats li').forEach(li => {
+      const a = li.querySelector('a.verre'), p = places.get(cle(a)), n = a.getBoundingClientRect();
+      if (!p) animer(a, { transform: 'scale(.94)', opacity: 0 });
+      else if (p.left !== n.left || p.top !== n.top) animer(li, { transform: `translate(${p.left - n.left}px,${p.top - n.top}px)` }, 320);
+    });
+  }
+  const modeSelection = oui => { selection = oui ? new Set() : null; afficherEnGlissant(); };
 
   function ranger(ids, nom) {
     const avant = new Map(lireRecettes().filter(r => ids.has(r.id)).map(r => [r.id, r.categorie]));
@@ -168,13 +178,13 @@ function mesRecettes() {
     const b = e.target.closest('button');
     if (!b) return;
     filtre = b.dataset.c;
-    afficher();
+    afficherEnGlissant();
     document.querySelector('#filtres [aria-pressed=true]')?.focus();
   };
   $('#resultats').onchange = async e => {
     const id = e.target.closest('.menu').dataset.id, nom = await lireCategorie(e.target, categorie(recettes.find(r => r.id === id)));
     if (nom) ranger(new Set([id]), nom);
-    if ($('#resultats')) afficher();
+    if ($('#resultats')) afficherEnGlissant();
   };
   $('#resultats').onclick = e => {
     const c = e.target.closest('[role=checkbox]');
@@ -184,7 +194,7 @@ function mesRecettes() {
       cocher();
     } else if (e.target.closest('.menu .danger')) {
       supprimer(new Set([e.target.closest('.menu').dataset.id]));
-      afficher();
+      afficherEnGlissant();
     }
   };
   $('#resultats').onkeydown = e => { if (e.key === ' ' && e.target.matches('[role=checkbox]')) { e.preventDefault(); e.target.click(); } };
@@ -394,7 +404,29 @@ function router() {
   if (cuisine || action === 'recette' && r) preparerCast();
   scrollTo(0, 0);
 }
-addEventListener('hashchange', router);
+// Navigation animée : fondu entre les pages, et la photo de la recette va de la liste à sa fiche (et retour)
+let ici = location.hash, dejaAnime = false;
+const positions = {}; // où on en était dans chaque liste
+history.scrollRestoration = 'manual';
+addEventListener('popstate', e => dejaAnime = e.hasUAVisualTransition); // le téléphone a déjà animé le retour
+const idRecette = h => h.match(/^#recette-(.*)$/)?.[1];
+function nommerPhoto(id) {
+  document.querySelectorAll('.voyage').forEach(i => i.classList.remove('voyage'));
+  const i = id && (document.querySelector('.titre .intro img') || document.querySelector(`.recettes a[href="#recette-${CSS.escape(id)}"] img`)), r = i?.getBoundingClientRect();
+  if (r?.width && r.bottom > 0 && r.top < innerHeight) i.classList.add('voyage'); // seulement si on la voit
+}
+addEventListener('hashchange', () => {
+  const avant = ici, id = idRecette(location.hash) || idRecette(avant);
+  ici = location.hash;
+  positions[avant] = scrollY;
+  const changer = () => {
+    router();
+    if (idRecette(avant) && positions[ici] && /^#(accueil|recettes)$/.test(ici)) scrollTo(0, positions[ici]); // retour à la liste : au même endroit
+  };
+  if (dejaAnime) { dejaAnime = false; return changer(); }
+  nommerPhoto(id);
+  enchainer(() => { changer(); nommerPhoto(id); })?.then(() => nommerPhoto());
+});
 
 ecrire('recettes', lireRecettes().filter(r => !r.exemple)); // enlève les anciennes recettes de test
 router();

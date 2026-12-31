@@ -92,10 +92,19 @@ function demarrerCuisine(recette, ecran) {
   // --- Navigation ---
   function aller(n) {
     if (n < 0 || n > derniere) return;
+    const sens = n > etat.etape ? 1 : -1;
     etat.etape = n;
     etat.liste = false;
     sauver();
     afficher();
+    glisser(sens);
+  }
+  // L'étape suivante arrive de la droite, la précédente de la gauche. Pas sur l'écran Cast, moins puissant.
+  function glisser(sens) {
+    if (ecran) return;
+    ['#texte', '#images', '#utiles'].forEach(s => animer($(s), { transform: `translateX(${sens * 40}px)`, opacity: 0 }));
+    const barre = document.querySelectorAll('#avance i')[etat.etape - 1];
+    if (barre && sens > 0) animer(barre, { backgroundColor: 'var(--vide)' }, 400);
   }
   $('#precedent').onclick = () => aller(etat.etape - 1);
   $('#suivant').onclick = () => {
@@ -107,7 +116,7 @@ function demarrerCuisine(recette, ecran) {
     message = 'C’est prêt. Bonne dégustation.';
     location.hash = 'accueil';
   };
-  $('#liste').onclick = () => { etat.liste = !etat.liste; sauver(); afficher(); };
+  $('#liste').onclick = () => { etat.liste = !etat.liste; sauver(); afficher(); if (!ecran) animer($('#texte'), { transform: 'translateY(16px)', opacity: 0 }); };
   $('#quitter').onclick = e => {
     if (ecran) return ecran.quitter();
     const caste = document.documentElement.classList.contains('caste'); // l'écran Cast continue et sonnera
@@ -160,6 +169,7 @@ function demarrerCuisine(recette, ecran) {
     if (deja >= 0) etat.minuteurs.splice(deja, 1);
     etat.minuteurs.push({ nom, total: s, fin: Date.now() + s * 1000 });
     changerMinuteurs();
+    if (!ecran) animer($('#minuteurs').lastElementChild, { transform: 'scale(.9)', opacity: 0 });
   }
   function agir(action, i) {
     const m = etat.minuteurs[i], r = reste(m);
@@ -226,11 +236,12 @@ function demarrerCuisine(recette, ecran) {
 
   // État venu de l'autre appareil. Une simple coche ne redessine pas toute l'étape.
   function recevoir(nouveau) {
+    const sens = nouveau.etape - etat.etape;
     const memeVue = nouveau.etape === etat.etape && !nouveau.liste === !etat.liste && nouveau.portions === etat.portions;
     Object.assign(etat, nouveau);
     ecrire(cle, etat);
     if (memeVue) document.querySelectorAll('.coche').forEach(c => c.setAttribute('aria-pressed', etat.coches.includes(Number(c.dataset.i))));
-    else afficher();
+    else { afficher(); if (sens) glisser(Math.sign(sens)); }
     dessinerMinuteurs();
   }
   vueCuisine = { recette, etat, recevoir };

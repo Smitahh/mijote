@@ -2,6 +2,17 @@
 const $ = s => document.querySelector(s);
 const html = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 
+// --- Animations : courtes, et aucune si l'appareil demande de les réduire ---
+const sansAnimation = matchMedia('(prefers-reduced-motion: reduce)');
+const animer = (el, depart, duration = 260) => sansAnimation.matches || el.animate([depart, {}], { duration, easing: 'cubic-bezier(.2,.8,.2,1)' });
+// Fondu entre l'écran d'avant et celui d'après
+function enchainer(changer) {
+  if (!document.startViewTransition || sansAnimation.matches) return changer();
+  const t = document.startViewTransition(changer);
+  t.ready.catch(() => {}); // interrompu par une autre navigation : sans gravité
+  return t.finished.catch(() => {});
+}
+
 // --- Sauvegarde dans le navigateur (ou en mémoire si le stockage est bloqué) ---
 const memoire = {};
 function lire(cle, defaut) {
@@ -240,7 +251,7 @@ function appliquerMode(mode) {
 function changerMode() {
   const mode = document.documentElement.dataset.mode === 'clair' ? 'sombre' : 'clair';
   ecrire('mode', mode);
-  appliquerMode(mode);
+  enchainer(() => appliquerMode(mode));
 }
 appliquerMode(lire('mode', 'sombre'));
 
