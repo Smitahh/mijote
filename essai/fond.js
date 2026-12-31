@@ -56,7 +56,7 @@ void main() {
 
   function dessiner(ms) {
     requestAnimationFrame(dessiner); // le navigateur met en pause tout seul quand l'onglet est caché
-    if (ms - avant < 32 || $('#fond').hidden || document.documentElement.classList.contains('film-visible') || gl.isContextLost()) return; // 30 images par seconde, rien en mode cuisine
+    if (ms - avant < 32 || $('#fond').hidden || gl.isContextLost()) return; // 30 images par seconde, rien en mode cuisine
     const l = Math.round(toile.clientWidth * .6), h = Math.round(toile.clientHeight * .6), mode = document.documentElement.dataset.mode;
     if (!calme.matches) instant += Math.min(ms - avant, 100) / 1000 * .085;
     avant = ms;
