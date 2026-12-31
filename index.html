@@ -10,10 +10,10 @@
 <link rel="icon" href="icones/onglet-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="icones/iphone-180.png">
 <link rel="manifest" href="site.webmanifest">
-<link rel="stylesheet" href="style.css?v=36">
-<script src="commun.js?v=36"></script>
-<script src="import.js?v=36"></script>
-<script src="photo.js?v=36"></script>
+<link rel="stylesheet" href="style.css?v=37">
+<script src="commun.js?v=37"></script>
+<script src="import.js?v=37"></script>
+<script src="photo.js?v=37"></script>
 </head>
 <body>
 <div id="fond" aria-hidden="true"><canvas id="toile"></canvas></div>
@@ -24,6 +24,8 @@
   </header>
   <main id="vue"></main>
   <div class="annonce" id="annonce" role="status" hidden><span></span><button>Annuler</button></div>
+  <dialog id="nouvelle-categorie"><form method="dialog"><label for="nom-categorie">Nouvelle catégorie</label><input id="nom-categorie" maxlength="24" autocomplete="off" required>
+    <div class="actions"><button class="fort" value="creer">Créer</button><button value="" formnovalidate>Annuler</button></div></form></dialog>
 </div>
 <div class="cuisine" id="cuisine" hidden>
   <header>
@@ -46,9 +48,9 @@
   </nav>
   <dialog id="note-cuisine"><h2></h2><p></p><small></small><form method="dialog"><button class="fort">Fermer</button></form></dialog>
 </div>
-<script src="fond.js?v=36"></script>
-<script src="cuisine.js?v=36"></script>
-<script src="cast.js?v=36"></script>
-<script src="index.js?v=36"></script>
+<script src="fond.js?v=37"></script>
+<script src="cuisine.js?v=37"></script>
+<script src="cast.js?v=37"></script>
+<script src="index.js?v=37"></script>
 </body>
 </html>

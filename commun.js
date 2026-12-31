@@ -211,6 +211,8 @@ function ingredientsEtape(r, n) {
 
 // --- Catégories : celle choisie à la main ou donnée par le site, sinon devinée d'après le nom et les ingrédients ---
 const CATEGORIES = ['Entrées', 'Plats', 'Desserts', 'Boulangerie', 'Apéro', 'Sauces', 'Boissons'];
+// Une catégorie personnalisée existe tant qu'une recette s'en sert : rien d'autre à enregistrer
+const toutesCategories = () => [...CATEGORIES, ...[...new Set(lireRecettes().map(r => r.categorie))].filter(c => c && !CATEGORIES.includes(c)).sort((a, b) => a.localeCompare(b, 'fr'))];
 const SALE = /\b(oignons?|echalotes?|ail|lardons?|jambon|poulet|dinde|boeuf|porc|veau|agneau|canard|saucisses?|merguez|saumon|thon|cabillaud|poissons?|crevettes?|moutarde|bouillon|parmesan|gruyere|mozzarella|feta|poivrons?|courgettes?|tomates?|poireaux?|champignons?)\b/;
 const PAR_NOM = [
   ['Boulangerie', /\b(pains?(?! (?:perdu|de viande|de poisson|d.epices?))|brioches?|croissants?|baguettes?|focaccias?|naans?|viennoiseries?|chouquettes?)\b/],

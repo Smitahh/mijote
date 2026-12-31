@@ -84,44 +84,123 @@ function accueil() {
   }
 }
 
-// Toutes les recettes : recherche dans les noms et les ingrédients, filtre par catégorie, menu sur chaque recette
+// --- Catégories dans une liste déroulante, avec « Nouvelle catégorie… » à la fin ---
+const optionsCategorie = choisie => toutesCategories().map(c => `<option${c === choisie ? ' selected' : ''}>${html(c)}</option>`).join('') + '<option value="+">Nouvelle catégorie…</option>';
+
+// Renvoie la catégorie choisie, ou rien si on annule la création
+async function lireCategorie(select, avant) {
+  if (select.value !== '+') return select.value;
+  const boite = $('#nouvelle-categorie'), champ = boite.querySelector('input');
+  champ.value = boite.returnValue = '';
+  boite.showModal();
+  await new Promise(fin => boite.addEventListener('close', fin, { once: true }));
+  let nom = boite.returnValue === 'creer' ? champ.value.trim().replace(/\s+/g, ' ') : '';
+  nom = toutesCategories().find(c => simple(c) === simple(nom)) || nom.replace(/^./, l => l.toUpperCase()); // « desserts » : c'est Desserts
+  if (nom && ![...select.options].some(o => o.value === nom)) select.add(new Option(nom, nom), select.options.length - 1);
+  select.value = nom || avant;
+  return nom;
+}
+
+// Toutes les recettes : recherche, filtre par catégorie, menu sur chaque recette, sélection de plusieurs recettes
 let filtre = ''; // gardé quand on ouvre une recette puis qu'on revient
 function mesRecettes() {
-  let recettes = lireRecettes();
+  let recettes = lireRecettes(), selection = null; // en mode sélection : l'ensemble des recettes cochées
   vue.innerHTML = `
     <div class="tete page-tete"><h1>Mes recettes</h1>
-      ${recettes.length ? '<input id="recherche" type="search" placeholder="Nom ou ingrédient" aria-label="Chercher une recette">' : ''}</div>
+      ${recettes.length ? '<button id="selectionner">Sélectionner</button><input id="recherche" type="search" placeholder="Nom ou ingrédient" aria-label="Chercher une recette">' : ''}</div>
     <div class="filtres" id="filtres" role="group" aria-label="Catégories"></div>
     <ul class="recettes" id="resultats"></ul>
-    <p class="doux" id="vide" role="status"></p>`;
-  const afficher = () => {
-    const cherche = simple($('#recherche')?.value || '').split(/\s+/);
-    const presentes = CATEGORIES.filter(c => recettes.some(r => categorie(r) === c));
-    if (!presentes.includes(filtre)) filtre = '';
-    $('#filtres').innerHTML = presentes.length > 1 ? ['', ...presentes].map(c => `<button data-c="${c}" aria-pressed="${c === filtre}">${c || 'Toutes'} <span>${c ? recettes.filter(r => categorie(r) === c).length : recettes.length}</span></button>`).join('') : '';
-    const trouvees = recettes.filter(r => (!filtre || categorie(r) === filtre) && cherche.every(m => simple(r.titre + ' ' + r.ingredients.join(' ')).includes(m)));
-    $('#resultats').innerHTML = trouvees.map(r => carte(r).replace('</li>', `<details class="menu" data-id="${r.id}">
+    <p class="doux" id="vide" role="status"></p>
+    <div class="barre" id="barre" role="toolbar" aria-label="Actions sur la sélection" hidden>
+      <b id="nombre" aria-live="polite"></b><button id="tout"></button>
+      <select id="ranger" aria-label="Changer la catégorie"></select><button class="danger" id="jeter">Supprimer</button><button id="fermer" aria-label="Quitter la sélection">×</button></div>`;
+
+  const menu = r => `<details class="menu" data-id="${r.id}">
       <summary aria-label="Options de ${html(r.titre)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></summary>
-      <div><label>Catégorie<select>${CATEGORIES.map(c => `<option${c === categorie(r) ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
-      <a href="#modifier-${r.id}">Modifier</a><button class="danger">Supprimer</button></div></details></li>`)).join('');
+      <div><label>Catégorie<select>${optionsCategorie(categorie(r))}</select></label>
+      <a href="#modifier-${r.id}">Modifier</a><button class="danger">Supprimer</button></div></details>`;
+
+  const afficher = () => {
+    recettes = lireRecettes();
+    const cherche = simple($('#recherche')?.value || '').split(/\s+/);
+    const presentes = toutesCategories().filter(c => recettes.some(r => categorie(r) === c));
+    if (!presentes.includes(filtre)) filtre = '';
+    $('#filtres').innerHTML = presentes.length > 1 ? ['', ...presentes].map(c => `<button data-c="${html(c)}" aria-pressed="${c === filtre}">${html(c || 'Toutes')} <span>${c ? recettes.filter(r => categorie(r) === c).length : recettes.length}</span></button>`).join('') : '';
+    const trouvees = recettes.filter(r => (!filtre || categorie(r) === filtre) && cherche.every(m => simple(r.titre + ' ' + r.ingredients.join(' ')).includes(m)));
+    $('#resultats').innerHTML = trouvees.map(r => selection
+      ? carte(r).replace('<a ', `<a role="checkbox" data-id="${r.id}" `)
+      : carte(r).replace('</li>', menu(r) + '</li>')).join('');
     $('#vide').textContent = trouvees.length ? '' : recettes.length ? 'Aucune recette ne correspond.' : 'Aucune recette pour l’instant. Ajoute la première depuis l’accueil.';
+    if (selection) selection = new Set(trouvees.map(r => r.id).filter(id => selection.has(id))); // jamais d'action sur une recette qu'on ne voit pas
+    cocher();
   };
-  if (recettes.length) $('#recherche').oninput = afficher;
+
+  // Met à jour les coches et la barre sans redessiner la liste
+  function cocher() {
+    const cartes = [...document.querySelectorAll('#resultats [role=checkbox]')], n = selection?.size;
+    cartes.forEach(c => c.setAttribute('aria-checked', selection.has(c.dataset.id)));
+    $('#barre').hidden = !selection;
+    if ($('#selectionner')) {
+      $('#selectionner').textContent = selection ? 'Terminer' : 'Sélectionner';
+      $('#selectionner').hidden = !recettes.length;
+    }
+    if (!selection) return;
+    $('#nombre').textContent = n + (n > 1 ? ' sélectionnées' : ' sélectionnée');
+    $('#tout').textContent = n && n === cartes.length ? 'Tout décocher' : 'Tout cocher';
+    $('#tout').disabled = !cartes.length;
+    $('#ranger').innerHTML = '<option value="" hidden>Catégorie</option>' + optionsCategorie();
+    $('#ranger').disabled = $('#jeter').disabled = !n;
+  }
+  const modeSelection = oui => { selection = oui ? new Set() : null; afficher(); };
+
+  function ranger(ids, nom) {
+    const avant = new Map(lireRecettes().filter(r => ids.has(r.id)).map(r => [r.id, r.categorie]));
+    const donner = quoi => ecrire('recettes', lireRecettes().map(r => ids.has(r.id) ? { ...r, categorie: quoi(r.id) } : r));
+    donner(() => nom);
+    if (ids.size > 1) annoncer(`${ids.size} recettes dans ${nom}`, () => donner(id => avant.get(id)));
+  }
+
+  if (recettes.length) {
+    $('#recherche').oninput = afficher;
+    $('#selectionner').onclick = () => modeSelection(!selection);
+  }
   $('#filtres').onclick = e => {
     const b = e.target.closest('button');
     if (!b) return;
     filtre = b.dataset.c;
     afficher();
-    $(`#filtres [data-c="${filtre}"]`)?.focus();
+    document.querySelector('#filtres [aria-pressed=true]')?.focus();
   };
-  $('#resultats').onchange = e => {
-    ecrire('recettes', lireRecettes().map(r => r.id === e.target.closest('.menu').dataset.id ? { ...r, categorie: e.target.value } : r));
-    recettes = lireRecettes();
-    afficher();
+  $('#resultats').onchange = async e => {
+    const id = e.target.closest('.menu').dataset.id, nom = await lireCategorie(e.target, categorie(recettes.find(r => r.id === id)));
+    if (nom) ranger(new Set([id]), nom);
+    if ($('#resultats')) afficher();
   };
   $('#resultats').onclick = e => {
-    if (e.target.closest('.menu .danger')) supprimer(e.target.closest('.menu').dataset.id, () => { recettes = lireRecettes(); afficher(); });
+    const c = e.target.closest('[role=checkbox]');
+    if (c) {
+      e.preventDefault();
+      if (!selection.delete(c.dataset.id)) selection.add(c.dataset.id);
+      cocher();
+    } else if (e.target.closest('.menu .danger')) {
+      supprimer(new Set([e.target.closest('.menu').dataset.id]));
+      afficher();
+    }
   };
+  $('#resultats').onkeydown = e => { if (e.key === ' ' && e.target.matches('[role=checkbox]')) { e.preventDefault(); e.target.click(); } };
+  $('#tout').onclick = () => {
+    const ids = [...document.querySelectorAll('#resultats [role=checkbox]')].map(c => c.dataset.id);
+    selection = new Set(selection.size === ids.length ? [] : ids);
+    cocher();
+  };
+  $('#ranger').onchange = async e => {
+    const nom = await lireCategorie(e.target, '');
+    if (!nom) return;
+    ranger(selection, nom);
+    modeSelection(false);
+  };
+  $('#fermer').onclick = () => modeSelection(false);
+  $('#jeter').onclick = () => { supprimer(selection); modeSelection(false); };
   afficher();
 }
 
@@ -207,7 +286,7 @@ function formulaire(r, lue) {
       <div><label for="f-total">Temps total <small>en minutes, facultatif</small></label><input id="f-total" type="number" min="0"></div></div>
     <label for="f-ingredients">Ingrédients <small>${lue?.doutes.some(d => lue.recette.ingredients.includes(d)) ? 'lignes surlignées à vérifier' : 'un par ligne, par exemple « 250 g de farine »'}</small></label><div class="zone"><textarea id="f-ingredients" rows="8" required></textarea></div>
     <label for="f-etapes">Étapes <small>${lue?.doutes.some(d => lue.recette.etapes.includes(d)) ? 'lignes surlignées à vérifier' : 'une par ligne ; « Cuire 30 minutes » donnera un minuteur'}</small></label><div class="zone"><textarea id="f-etapes" rows="10" required></textarea></div>
-    <label for="f-categorie">Catégorie</label><select id="f-categorie">${CATEGORIES.map(c => `<option>${c}</option>`).join('')}</select>
+    <label for="f-categorie">Catégorie</label><select id="f-categorie">${optionsCategorie((r || lue) && categorie(r || lue.recette))}</select>
     <p id="erreur" role="alert"></p>
     <div class="actions"><button class="fort">Enregistrer</button><a class="bouton" id="annuler" href="#${r ? 'recette-' + r.id : 'accueil'}">Annuler</a>
     ${r ? '<button type="button" class="danger" id="supprimer">Supprimer</button>' : ''}</div></form>${lue ? '</div>' : ''}`;
@@ -218,11 +297,19 @@ function formulaire(r, lue) {
   $('#f-total').value = Math.round((base && temps(base).total || 0) / 60) || '';
   $('#f-ingredients').value = base?.ingredients.join('\n') || '';
   $('#f-etapes').value = base?.etapes.join('\n') || '';
-  if (base) $('#f-categorie').value = categorie(base);
   // Brouillon : la saisie survit à un rechargement de la page
   const brouillon = 'brouillon-' + (r?.id || 'nouvelle'), champs = [...vue.querySelectorAll('input, textarea, select')];
-  lire(brouillon, []).forEach((v, i) => champs[i] && (champs[i].value = v));
-  $('.fiche').oninput = () => { ecrire(brouillon, champs.map(c => c.value)); surligner(); };
+  lire(brouillon, []).forEach((v, i) => {
+    const c = champs[i];
+    if (c?.matches('select') && ![...c.options].some(o => o.value === v)) c.add(new Option(v, v), c.options.length - 1); // catégorie créée dans le brouillon
+    if (c) c.value = v;
+  });
+  let choisie = $('#f-categorie').value;
+  $('#f-categorie').onchange = async e => {
+    choisie = await lireCategorie(e.target, choisie) || choisie;
+    $('.fiche')?.oninput();
+  };
+  $('.fiche').oninput = () => { if ($('#f-categorie').value === '+') return; ecrire(brouillon, champs.map(c => c.value)); surligner(); };
   // Les lignes douteuses sont surlignées ; corriger la ligne enlève le surlignage
   const surligner = () => lue?.doutes.length && ['#f-ingredients', '#f-etapes'].forEach(id => {
     const zone = $(id).parentNode;
@@ -260,25 +347,30 @@ $('#cuisine header').insertAdjacentHTML('beforeend', BOUTON_CAST);
 addEventListener('pointerdown', e => document.querySelectorAll('.menu[open]').forEach(m => m.contains(e.target) || (m.open = false)));
 addEventListener('keydown', e => e.key === 'Escape' && document.querySelectorAll('.menu[open]').forEach(m => m.open = false));
 
-// Supprime tout de suite, avec quelques secondes pour annuler
-let finAnnuler;
-function supprimer(id, apres) {
-  const avant = lireRecettes(), place = avant.findIndex(r => r.id === id), suivi = lire('cuisine-' + id);
-  ecrire('recettes', avant.filter(r => r.id !== id));
-  effacer('cuisine-' + id);
-  apres();
-  $('#annonce span').textContent = 'Recette supprimée';
+// Message en bas de l'écran, avec quelques secondes pour annuler
+let finAnnonce;
+function annoncer(texte, annuler) {
+  $('#annonce span').textContent = texte;
   $('#annonce').hidden = false;
-  clearTimeout(finAnnuler);
-  finAnnuler = setTimeout(() => $('#annonce').hidden = true, 7000);
+  clearTimeout(finAnnonce);
+  finAnnonce = setTimeout(() => $('#annonce').hidden = true, 7000);
   $('#annonce button').onclick = () => {
-    const l = lireRecettes();
-    l.splice(place, 0, avant[place]);
-    ecrire('recettes', l);
-    if (suivi) ecrire('cuisine-' + id, suivi);
+    annuler();
     $('#annonce').hidden = true;
     if (/^(#accueil|#recettes|)$/.test(location.hash)) { const y = scrollY; router(); scrollTo(0, y); }
   };
+}
+
+function supprimer(ids) {
+  const avant = lireRecettes(), suivis = [...ids].map(id => ['cuisine-' + id, lire('cuisine-' + id)]);
+  ecrire('recettes', avant.filter(r => !ids.has(r.id)));
+  suivis.forEach(([cle]) => effacer(cle));
+  annoncer(ids.size > 1 ? ids.size + ' recettes supprimées' : 'Recette supprimée', () => {
+    const l = lireRecettes();
+    avant.forEach((r, i) => ids.has(r.id) && l.splice(i, 0, r)); // chacune à sa place
+    ecrire('recettes', l);
+    suivis.forEach(([cle, etat]) => etat && ecrire(cle, etat));
+  });
 }
 
 function router() {
