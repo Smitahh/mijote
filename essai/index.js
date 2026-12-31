@@ -58,7 +58,7 @@ function accueil() {
     if (!champ.files.length) return;
     $('#photo').classList.add('occupe');
     champ.disabled = true;
-    note.textContent = champ.files.length > 1 ? 'On lit tes photos, une vingtaine de secondes…' : 'On lit ta photo, une vingtaine de secondes…';
+    note.textContent = champ.files.length > 1 ? 'On lit tes photos…' : 'On lit ta photo…';
     try {
       const lue = await lirePhotos(champ.files);
       if (!note.isConnected) return; // parti sur une autre page entre-temps
@@ -178,7 +178,7 @@ function fiche(r) {
 function formulaire(r, lue) {
   vue.innerHTML = `${lue ? `<div class="relecture"><div class="original verre" tabindex="0" aria-label="Ta photo">${lue.photos.map(p => `<img src="${p}" alt="Photo de la recette">`).join('')}</div>` : ''}<form class="verre fiche">
     <h1>${lue ? 'Relis avant d’enregistrer' : r ? 'Modifier la recette' : 'Ajouter une recette'}</h1>
-    ${lue ? `<div class="verifier">${lue.doutes.length ? `<p>Lignes à vérifier sur la photo :</p><ul>${lue.doutes.map(d => `<li>${html(d)}</li>`).join('')}</ul>` : '<p>Compare surtout les quantités avec la photo.</p>'}</div>` : ''}
+    ${lue ? `<div class="verifier"><p>Compare les quantités avec la photo : la lecture peut se tromper d’un chiffre.</p>${lue.doutes.length ? `<p>Surtout ici :</p><ul>${lue.doutes.map(d => `<li>${html(d)}</li>`).join('')}</ul>` : ''}</div>` : ''}
     <label for="f-titre">Nom</label><input id="f-titre" required>
     <label for="f-description">Description <small>facultatif</small></label><textarea id="f-description" rows="2"></textarea>
     <div class="duo"><div><label for="f-portions">Portions</label><input id="f-portions" type="number" min="1" max="50" required${lue ? ' placeholder="?"' : ''}></div>

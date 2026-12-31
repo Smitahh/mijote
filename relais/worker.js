@@ -7,7 +7,7 @@ const SITE = 'https://smitahh.github.io'; // seul ce site peut utiliser le relai
 const NOTES = ['.tasty-recipes-notes', '.wprm-recipe-notes', '.mv-create-notes', '.recipe-card-notes'];
 
 // Lecture d'une recette sur photo
-const MODELE = '@cf/qwen/qwen3.8-27b';
+const LECTEUR = '@cf/qwen/qwen3.8-27b', CONTROLE = '@cf/mistralai/mistral-small-3.1-24b-instruct';
 const CONSIGNE = `Tu lis la photo d'une recette de cuisine, souvent écrite à la main, et tu la ranges en JSON. Plusieurs photos : ce sont les pages d'une même recette.
 Règles :
 - Recopie seulement ce qui est écrit. N'ajoute jamais une quantité, un temps, un nombre de portions, un ingrédient ou une étape absents de la photo.
@@ -66,8 +66,7 @@ export default {
   }
 };
 
-// Deux lectures différentes de la même photo : le site compare les deux pour repérer les doutes.
-// La première réfléchit davantage (meilleure mais plus lente), la seconde sert de contrôle.
+// Deux modèles lisent la même photo : le site compare les deux pour repérer les doutes.
 async function lirePhotos(requete, env) {
   const texte = await requete.text();
   if (texte.length > 6e6) return repondre({ erreur: 'taille' });
@@ -75,16 +74,16 @@ async function lirePhotos(requete, env) {
   try { ({ photos } = JSON.parse(texte)); } catch {}
   if (!Array.isArray(photos) || !photos.length || photos.length > 3 || !photos.every(p => String(p).startsWith('data:image/jpeg;base64,'))) return repondre({ erreur: 'photo' });
   const content = [{ type: 'text', text: CONSIGNE }, ...photos.map(url => ({ type: 'image_url', image_url: { url } }))];
-  const lire = async reflechir => {
-    const r = await env.AI.run(MODELE, {
-      messages: [{ role: 'user', content }], temperature: reflechir ? .6 : 0, max_tokens: reflechir ? 6000 : 3000,
-      chat_template_kwargs: { enable_thinking: reflechir }
-    });
+  const lire = async (modele, options) => {
+    const r = await env.AI.run(modele, { messages: [{ role: 'user', content }], temperature: 0, max_tokens: 3000, ...options });
     return r.response || r.choices[0].message.content;
   };
-  const trop = new Promise((_, non) => setTimeout(() => non(Error('lent')), 50000));
-  const essais = await Promise.allSettled([Promise.race([lire(true), trop]), lire(false)]);
-  const lectures = essais.filter(e => e.status === 'fulfilled' && e.value).map(e => e.value);
+  const trop = s => new Promise((_, non) => setTimeout(() => non(Error('lent')), s * 1000));
+  const essais = await Promise.allSettled([
+    Promise.race([lire(LECTEUR, { chat_template_kwargs: { enable_thinking: false } }), trop(45)]),
+    Promise.race([lire(CONTROLE), trop(20)])
+  ]);
+  const lectures = essais.filter(e => e.status === 'fulfilled' && e.value).map(e => typeof e.value === 'string' ? e.value : JSON.stringify(e.value));
   if (lectures.length) return repondre({ lectures });
   return repondre({ erreur: essais.some(e => /3036|daily free/.test(String(e.reason))) ? 'quota' : 'lecture' });
 }

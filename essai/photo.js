@@ -1,5 +1,5 @@
 // Import d'une recette depuis une ou plusieurs photos (écriture à la main, livre, capture d'écran).
-// Le relais lit chaque photo deux fois : quand les deux lectures diffèrent, on le signale.
+// Deux modèles lisent la photo : quand les deux lectures diffèrent, on le signale.
 let recetteLue; // { recette, photos, doutes } : attend d'être relue dans le formulaire
 
 // Photo réduite à 1600 pixels : assez pour lire, et rapide à envoyer

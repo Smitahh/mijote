@@ -321,7 +321,8 @@ cast-media-player,touch-controls{display:none!important}
 .original img{display:block;width:100%;border-radius:22px}
 .original img+img{margin-top:10px}
 .verifier{margin-top:14px;padding:14px 18px;border:1px solid var(--accent);border-radius:18px;font-size:15px}
-.verifier ul{margin-top:6px}
+.verifier p+p{margin-top:8px}
+.verifier ul{margin-top:2px}
 .verifier li{padding:3px 0;font-weight:600}
 @media(max-width:760px){
   .relecture{grid-template-columns:minmax(0,1fr);gap:14px;margin-top:20px}
