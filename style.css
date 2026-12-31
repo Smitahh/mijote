@@ -404,3 +404,13 @@ button,.bouton,a.verre{transition:filter .15s,transform .15s}
 @keyframes voile{from{opacity:0}}
 @keyframes monter{from{opacity:0;translate:0 30px}}
 @keyframes attente{to{opacity:.25}}
+
+/* Bouton « Ajouter » de Mes recettes : à l'arrivée, le champ de lien est entouré */
+.appel{animation:appel 2.6s}
+.appel:focus-within{outline:3px solid var(--accent);outline-offset:3px}
+.appel input{outline:none}
+@keyframes appel{0%,60%{outline:3px solid var(--accent);outline-offset:3px}100%{outline:3px solid transparent;outline-offset:3px}}
+@media(max-width:480px){
+  .page-tete h1{flex:1 0 100%}
+  .page-tete :is(#ajouter,#selectionner){flex:1}
+}

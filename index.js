@@ -35,6 +35,11 @@ function accueil() {
     : '<p class="doux">Tes recettes apparaîtront ici. Colle un premier lien pour commencer.</p>'}`;
 
   message = '';
+  if (versAjout) { // montre où ajouter ; sur téléphone, sans ouvrir le clavier qui cacherait « Lire une photo »
+    versAjout = false;
+    $('#import').classList.add('appel');
+    if (matchMedia('(hover: hover)').matches) $('#lien').focus({ preventScroll: true });
+  }
 
   $('#import').onsubmit = async ev => {
     ev.preventDefault();
@@ -101,13 +106,14 @@ async function lireCategorie(select, avant) {
   return nom;
 }
 
+let versAjout = false; // on arrive sur l'accueil par le bouton « Ajouter »
 // Toutes les recettes : recherche, filtre par catégorie, menu sur chaque recette, sélection de plusieurs recettes
 let filtre = ''; // gardé quand on ouvre une recette puis qu'on revient
 function mesRecettes() {
   let recettes = lireRecettes(), selection = null; // en mode sélection : l'ensemble des recettes cochées
   vue.innerHTML = `
     <div class="tete page-tete"><h1>Mes recettes</h1>
-      ${recettes.length ? '<button id="selectionner">Sélectionner</button><input id="recherche" type="search" placeholder="Nom ou ingrédient" aria-label="Chercher une recette">' : ''}</div>
+      <a class="bouton fort" id="ajouter" href="#accueil">Ajouter</a>${recettes.length ? '<button id="selectionner">Sélectionner</button><input id="recherche" type="search" placeholder="Nom ou ingrédient" aria-label="Chercher une recette">' : ''}</div>
     <div class="filtres" id="filtres" role="group" aria-label="Catégories"></div>
     <ul class="recettes" id="resultats"></ul>
     <p class="doux" id="vide" role="status"></p>
@@ -140,6 +146,7 @@ function mesRecettes() {
     const cartes = [...document.querySelectorAll('#resultats [role=checkbox]')], n = selection?.size;
     cartes.forEach(c => c.setAttribute('aria-checked', selection.has(c.dataset.id)));
     $('#barre').hidden = !selection;
+    $('#ajouter').hidden = !!selection;
     if ($('#selectionner')) {
       $('#selectionner').textContent = selection ? 'Terminer' : 'Sélectionner';
       $('#selectionner').hidden = !recettes.length;
@@ -174,6 +181,7 @@ function mesRecettes() {
     $('#recherche').oninput = afficher;
     $('#selectionner').onclick = () => modeSelection(!selection);
   }
+  $('#ajouter').onclick = () => versAjout = true;
   $('#filtres').onclick = e => {
     const b = e.target.closest('button');
     if (!b) return;
