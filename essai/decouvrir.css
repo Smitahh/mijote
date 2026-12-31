@@ -8,10 +8,42 @@ footer a[href="#decouvrir"]{color:var(--texte)}
 .decouvrir .dire h2+p{margin-top:16px}
 .page .decouvrir .bouton.fort{min-height:54px;padding:8px 30px;font-size:17px}
 
-.ouverture h1{max-width:12em;font-size:clamp(42px,6.6vw,86px);line-height:1}
-.ouverture>p{margin:22px 0 26px}
-.ouverture .appareil{margin-top:clamp(40px,5vw,64px)}
-.page .ouverture .legende{margin:22px 0 0;font-size:15px;text-align:center;max-width:none}
+/* Film : toute la largeur, collé en haut pendant qu'on défile */
+.page:has(.film){--creme:#fff3ea}
+.page:has(.film) .haut{position:relative;z-index:3;color:var(--creme)}
+.page:has(.film) :is(#theme::before,#theme::after){--accent:#ffc79f;--uni:#1a100c}
+.page:has(.film) #theme{--accent:#ffc79f;--uni:#1a100c}
+.decouvrir:has(.film){padding-top:0}
+.film{height:440vh;width:100vw;margin:-78px calc(50% - 50vw) 0;color:#fff3ea}
+.cadre{position:sticky;top:0;display:flex;flex-direction:column;height:100vh;height:100svh;overflow:hidden;background:#120a07}
+.image{position:relative;flex:1;min-height:0;background:url(images/film.webp) 60% 40%/cover}
+.image canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .6s}
+.image .pret{opacity:1}
+.image::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,7,4,.9),rgba(14,7,4,.62) 27%,transparent 52%),linear-gradient(rgba(14,7,4,.55),transparent 18%)}
+.titres{position:absolute;inset:78px 0 0;z-index:1;width:min(1240px,100%);margin:auto;padding:0 48px}
+.plan{position:absolute;inset:0 auto 0 48px;width:min(37%,440px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;opacity:0;visibility:hidden;translate:0 26px;transition:opacity .4s,translate .5s cubic-bezier(.2,.8,.2,1),visibility .4s}
+.plan.actif{opacity:1;visibility:visible;translate:0}
+.plan h1,.page .plan h2{font-size:clamp(38px,4vw,58px);line-height:1.02}
+.page .plan h2{max-width:6.7em} /* sans déborder sur les écrans */
+.page .plan>p{max-width:300px;margin:18px 0 0;font-size:19px;line-height:1.45;color:#ecd3c5}
+.page .plan .bouton{margin-top:26px;background:linear-gradient(180deg,#ffd3b0,#e0935f 45%,#c87343);color:#2a0f05}
+.page .compatibles p{margin:clamp(22px,4vh,40px) 0 14px;font-size:14px;color:#ecd3c5}
+.compatibles ul{display:flex;gap:26px;font-size:19px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.compatibles li{display:flex;align-items:center;gap:10px}
+.compatibles svg{flex:none;width:28px;color:#8fd3c0}
+.compatibles svg:not(.picto){fill:currentColor}
+
+/* Les points forts : espresso, avec sa ligne de crème */
+.bandeau{flex:none;display:flex;justify-content:center;align-items:center;gap:clamp(24px,4.6vw,76px);padding:24px 32px;border-top:3px solid #d08a58;background:linear-gradient(180deg,#3a2013,#22120a);font-size:clamp(19px,1.75vw,25px);font-weight:600;letter-spacing:-.015em}
+.bandeau li{display:flex;align-items:center;gap:14px}
+.bandeau .picto{width:clamp(32px,2.8vw,42px);color:#ffc79f;stroke-width:1.6}
+
+.film.fixe{height:auto}
+.film.fixe .cadre{position:static;height:auto;min-height:100svh}
+.film.fixe .image{min-height:560px}
+.film.fixe canvas,.film.fixe .plan:not(:first-child){display:none}
+
+.ouverture .appareil{margin-top:clamp(32px,4vw,52px)}
 
 /* Appareils : dessinés, sans marque. Tout l'intérieur se mesure en em, 100em = la largeur de l'écran */
 .appareil{padding:clamp(9px,1.5vw,18px);border-radius:clamp(20px,2.6vw,34px);background:linear-gradient(170deg,#f3efe9,#cfc7bd);box-shadow:inset 0 1px 0 #fff,0 40px 70px -20px rgba(0,0,0,.6)}
@@ -73,44 +105,61 @@ footer a[href="#decouvrir"]{color:var(--texte)}
 .rangees small{display:block;font-size:13px;font-weight:400;color:var(--doux)}
 .rangees .ailleurs{opacity:.22}
 
-/* Cast : les trois écrans avancent ensemble */
-.caster-demo .dire{position:relative}
-.caster-demo h2{display:flex;align-items:center;gap:16px}
-.caster-demo h2 svg{flex:none;width:1.25em;fill:var(--vert)}
-.bientot{display:inline-block;margin-top:16px;padding:5px 14px;border-radius:20px;background:var(--patine);color:var(--sur-patine);font-size:14px;font-weight:600}
-.page .bientot+p{margin-top:14px}
-.scene-cast{position:relative;margin-top:48px;padding-bottom:9%}
-.appareil.tele{width:72%;padding:7px;border-radius:12px;background:#0c0c0d;box-shadow:0 0 0 1px #3a3a3c,0 40px 70px -20px rgba(0,0,0,.6)}
-.tele .mini{border-radius:6px}
-.tele .contenu{aspect-ratio:16/9}
-.tele :is(.bas button,.compte button){display:none!important}
-.tele .bas{justify-content:center}
-.page .tele .temps{padding:0;background:none!important;color:var(--accent)}
-.scene-cast .hub{position:absolute;right:20.5%;bottom:0;width:38%;padding:10px;border-radius:20px}
-.scene-cast .hub .mini{border-radius:12px}
-.appareil.tel{position:absolute;right:0;bottom:-3%;width:18.5%;padding:7px;border-radius:26px;background:#17181a;box-shadow:0 0 0 1px #4a4a4d,0 30px 50px -12px rgba(0,0,0,.7)}
-.tel .mini{border-radius:22px}
-.tel .contenu{display:flex;flex-direction:column;gap:5em;aspect-ratio:9/18.5;padding:9em 6em 6em}
-.tel .avancee i{height:1.8em}
-.page .tel .etape{font-size:10.5em}
-.tel .droite{flex:1;gap:3em}
-.tel .droite li{font-size:5.6em;padding:.7em .9em}
-.tel .compte{padding:3em}
-.tel .compte strong{font-size:16em}
-.page .tel .compte button{font-size:5.4em}
-.tel .bas{gap:3em}
-.tel .bas span{display:none}
-.page .mini .tel .bas button,.page .tel .mini .bas button{flex:1;min-width:0;min-height:38px;padding:0;font-size:5.6em}
-.page .marques{margin-top:clamp(40px,5vw,64px);font-size:13px;color:var(--doux)}
+.page .marques{margin-top:22px;font-size:13px;color:var(--doux)}
+
+/* La lecture passe sur la feuille, puis la fiche se remplit */
+.papier{overflow:clip;overflow-clip-margin:80px}
+.attend .papier::after{content:"";position:absolute;left:0;right:0;top:-24%;height:24%;background:linear-gradient(transparent,rgba(227,154,106,.6));border-bottom:2px solid #ffc79f;opacity:0}
+.vu .papier::after{animation:lecture 1.5s .2s cubic-bezier(.5,0,.4,1) both}
+.attend .fiche-demo :is(h3,li){opacity:0}
+.vu .fiche-demo :is(h3,li){animation:apparait .4s both;animation-delay:calc(.6s + var(--i,0)*.13s)}
+.fiche-demo ul li:nth-child(1){--i:1}.fiche-demo ul li:nth-child(2){--i:2}.fiche-demo ul li:nth-child(3){--i:3}.fiche-demo ul li:nth-child(4){--i:4}
+.fiche-demo ol li:nth-child(1){--i:5}.fiche-demo ol li:nth-child(2){--i:6}.fiche-demo ol li:nth-child(3){--i:7}.fiche-demo ol li:nth-child(4){--i:8}
+@keyframes lecture{0%{top:-24%;opacity:0}12%,88%{opacity:1}100%{top:100%;opacity:0}}
+@keyframes apparait{from{opacity:0;translate:-10px}to{opacity:1;translate:0}}
+/* La page se vide de ce qui ne sert pas */
+.tri i{transition:opacity .7s .35s,transform .7s .35s}
+.tri.attend b{scale:.96;transition:scale .5s .5s cubic-bezier(.2,.8,.2,1)}
+.tri.attend.vu b{scale:1}
+.tri.attend:not(.vu) i{opacity:1}
+.tri.attend.vu i{opacity:.28;transform:scaleX(.94)}
 
 .cloture{display:grid;justify-items:start;gap:34px}
-.cloture ul{display:flex;flex-wrap:wrap;gap:16px 40px;font-size:18px;font-weight:500}
-.cloture li{display:flex;align-items:center;gap:12px}
-.cloture .picto{width:30px;color:var(--vert)}
 
+/* Grand écran : le texte et l'en-tête s'étalent et grandissent avec le film */
+@media(min-width:1400px){
+  .page:has(.film) .haut{margin-inline:calc(50% - 46.25vw)}
+  .titres{width:100%;padding:0}
+  .plan{--u:min(1vw,1.75vh);left:3.75vw;width:36vw}
+  .plan h1,.page .plan h2{font-size:calc(4*var(--u))}
+  .page .plan>p{max-width:16em;margin-top:calc(1.4*var(--u));font-size:max(19px,calc(1.4*var(--u)))}
+  .page .plan .bouton{min-height:calc(4.1*var(--u));margin-top:calc(2*var(--u));padding:8px calc(2.3*var(--u));font-size:max(17px,calc(1.25*var(--u)))}
+  .page .compatibles p{font-size:max(14px,calc(1.05*var(--u)))}
+  .compatibles ul{gap:calc(1.9*var(--u));font-size:max(19px,calc(1.35*var(--u)))}
+  .compatibles svg{width:calc(2.1*var(--u))}
+  .bandeau{padding:1.7vw 32px;font-size:min(1.75vw,38px)}
+  .bandeau .picto{width:min(2.8vw,60px)}
+}
+@media(max-width:1000px) and (min-width:761px) and (orientation:landscape){.compatibles ul{flex-direction:column;gap:12px}.bandeau{gap:12px 26px}}
+@media(max-width:760px),(max-width:1000px) and (orientation:portrait){
+  .image{background-image:url(images/film-tel.webp);background-position:50% 100%}
+  .titres{inset:78px 0 0;padding:0}
+  .plan{inset:0 18px;width:auto;padding:clamp(6px,2vh,22px) 0 16px;justify-content:flex-start}
+  .plan h1,.page .plan h2{font-size:clamp(32px,9.4vw,42px)}
+  .page .plan h2{max-width:none}
+  .page .plan>p{max-width:none;margin-top:12px;font-size:17px}
+  .page .plan .bouton{width:100%;min-height:50px;margin-top:auto;padding:6px 24px;font-size:16px} /* en bas, sous les écrans */
+  .page .compatibles p{margin:14px 0 9px;font-size:13px}
+  .compatibles ul{gap:clamp(9px,3.6vw,18px);font-size:clamp(13px,3.9vw,15px)}
+  .compatibles li{gap:6px}
+  .compatibles svg{width:20px}
+  .image::after{background:linear-gradient(rgba(14,7,4,.94),rgba(14,7,4,.9) 28%,transparent 47%,transparent 68%,rgba(14,7,4,.7))}
+  .bandeau{display:grid;justify-content:center;grid-template-columns:auto 1fr;gap:12px clamp(14px,6vw,30px);padding:15px 18px 17px;font-size:clamp(15px,4.4vw,17px);line-height:1.2}
+  .bandeau li{gap:9px}
+  .bandeau .picto{width:27px}
+}
 @media(max-width:760px){
   .presentation{display:none} /* dans le bas de page */
-  .ouverture .bouton{width:100%}
   /* l'écran de démo devient plus haut, pour rester lisible et facile à toucher */
   .ouverture .contenu{display:flex;flex-direction:column;gap:4em;aspect-ratio:4/5;padding:5em}
   .ouverture .avancee i{height:1.6em}
@@ -131,12 +180,6 @@ footer a[href="#decouvrir"]{color:var(--texte)}
   .tri{margin:0 12px;padding:24px}
   .tri b{width:calc(100% + 48px);margin:4px -24px}
   .duo>div{padding:26px 20px}
-  .scene-cast{padding-bottom:0}
-  .appareil.tele{width:100%}
-  .scene-cast .hub{position:static;width:56%;margin:-24px 0 0 -6px;padding:7px;border-radius:14px}
-  .appareil.tel{width:44%;right:0;bottom:-90px;border-radius:26px}
-  .page .tel .mini .bas button{min-height:44px;padding:0;font-size:11px}
-  .page .marques{margin-top:130px}
-  .cloture ul{display:grid;gap:18px}
   .page .cloture .bouton{width:100%}
 }
+@media(max-width:760px) and (max-height:660px){.plan.actif:first-child>p{display:none}}

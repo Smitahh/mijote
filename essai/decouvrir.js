@@ -1,4 +1,4 @@
-// Page de présentation. Les écrans dessinés dans la page sont de vraies démos : ils partagent la même étape et le même minuteur.
+// Page de présentation. 
 const DEMO = {
   portions: 4,
   ingredients: ['250 g de farine', '4 œufs', '50 cl de lait', '1 pincée de sel'],
@@ -7,18 +7,37 @@ const DEMO = {
 const CAST = BOUTON_CAST.match(/<svg.*<\/svg>/)[0];
 const picto = d => `<svg class="picto" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 
-// Un écran : « hub » (tactile), « tele » (rien à toucher) ou « tel »
-const ecranDemo = (sorte, muet) => `<div class="appareil ${sorte}"${muet ? ' aria-hidden="true" inert' : ''}><div class="mini"><div class="contenu"></div></div></div>`;
+const ecranDemo = sorte => `<div class="appareil ${sorte}"><div class="mini"><div class="contenu"></div></div></div>`;
 
 function decouvrir() {
   let n = 0, fin = 0, portions = 4, rayon = '';
   vue.innerHTML = `<div class="decouvrir">
+    <section class="film">
+      <div class="cadre">
+        <div class="image"><canvas aria-hidden="true"></canvas>
+          <div class="titres">
+            <div class="plan actif"><h1>Tes recettes, sur l’écran de ta cuisine.</h1>
+              <p>Un écran connecté, la TV ou le téléphone&nbsp;: tout avance ensemble.</p>
+              <a class="bouton fort" href="#accueil" data-ajout>Ajouter une recette</a>
+              <div class="compatibles"><p>Bientôt compatible avec les appareils Google Cast</p>
+                <ul><li>${picto('<rect x="2.5" y="4.5" width="19" height="13" rx="1.6"/><path d="M8 20.5h8"/>')}Google TV</li><li>${CAST}Google Cast</li><li>${picto('<rect x="3" y="4.5" width="18" height="12" rx="2.6"/><path d="M7.5 16.5l-1 3h11l-1-3"/>')}Nest Hub</li></ul></div></div>
+            <div class="plan"><h2>Une étape à la fois</h2><p>Le texte en grand, avec seulement les ingrédients du moment.</p></div>
+            <div class="plan"><h2>Le téléphone pilote tout</h2><p>Tu touches « Suivant », tous les écrans avancent.</p></div>
+            <div class="plan"><h2>Le minuteur est dans la recette</h2><p>Touche « 30 min » dans l’étape : le décompte s’affiche partout.</p></div>
+          </div>
+        </div>
+        <ul class="bandeau">
+          <li>${picto('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.8a4.5 4.5 0 1 0 0 6.4M6.5 11h6M6.5 13.5h6"/>')}Gratuit</li>
+          <li>${picto('<path d="M4 10v4h3l7 4V6l-7 4zM17.5 9.5l4 5M21.5 9.5l-4 5"/>')}Sans pub</li>
+          <li>${picto('<circle cx="12" cy="8.5" r="3.7"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0M4 4l16 16"/>')}Sans compte</li>
+          <li>${picto('<rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>')}Tes recettes restent chez toi</li>
+        </ul>
+      </div>
+    </section>
+
     <section class="ouverture">
-      <h1>La recette, une étape à la fois.</h1>
-      <p>Mijote garde l’essentiel de tes recettes et l’affiche en grand pendant que tu cuisines.</p>
-      <a class="bouton fort" href="#accueil" data-ajout>Ajouter une recette</a>
+      <div class="dire"><h2>Essaie, cet écran fonctionne</h2><p>Passe les étapes et lance le minuteur, comme en cuisine.</p></div>
       ${ecranDemo('hub')}
-      <p class="legende">Cet écran fonctionne : passe les étapes, lance le minuteur.</p>
     </section>
 
     <section class="feuille">
@@ -45,21 +64,10 @@ function decouvrir() {
         <div class="rayons"></div><ul class="rangees"></ul></div>
     </section>
 
-    <section class="caster-demo">
-      <div class="dire"><h2>${CAST}Sur l’écran de ta cuisine</h2><span class="bientot">Bientôt</span>
-        <p>Avec Google Cast, la recette s’affichera sur un Nest Hub, une TV ou un Chromecast. Le téléphone sert de télécommande et tout avance ensemble. Essaie avec le téléphone.</p></div>
-      <div class="scene-cast">${ecranDemo('tele', true)}${ecranDemo('hub', true)}${ecranDemo('tel')}</div>
-      <p class="marques">Google Cast, Chromecast et Nest Hub sont des marques de Google LLC. Mijote n’est pas affilié à Google.</p>
-    </section>
-
     <section class="cloture">
-      <ul>
-        <li>${picto('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.8a4.5 4.5 0 1 0 0 6.4M6.5 11h6M6.5 13.5h6"/>')}Gratuit</li>
-        <li>${picto('<circle cx="12" cy="8.5" r="3.7"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0M4 4l16 16"/>')}Sans compte</li>
-        <li>${picto('<path d="M4 10v4h3l7 4V6l-7 4zM17.5 9.5l4 5M21.5 9.5l-4 5"/>')}Sans pub</li>
-        <li>${picto('<rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>')}Tes recettes restent sur ton appareil</li>
-      </ul>
+      <h2>À toi de cuisiner</h2>
       <a class="bouton fort" href="#accueil" data-ajout>Ajouter une recette</a>
+      <p class="marques">Google TV, Google Cast et Nest Hub sont des marques de Google LLC. Mijote n’est pas affilié à Google.</p>
     </section></div>`;
 
   const total = DEMO.etapes.length, reste = () => Math.max(0, Math.ceil((fin - Date.now()) / 1000));
@@ -109,4 +117,48 @@ function decouvrir() {
   dessiner();
   quantites();
   rayons();
+  lancerFilm($('.film'));
+  // Les blocs s'animent une fois, quand on arrive dessus
+  const veille = new IntersectionObserver(l => l.forEach(e => e.isIntersecting && (e.target.classList.add('vu'), veille.unobserve(e.target))), { threshold: .35 });
+  if (!sansAnimation.matches) page.querySelectorAll('.feuille, .tri').forEach(s => { s.classList.add('attend'); veille.observe(s); });
+}
+
+// Le film 3D (film3d.js) : la caméra suit le défilement, les étapes s'enchaînent sur les trois écrans.
+// Sans 3D, ou si l'appareil réduit les animations, l'image fixe et les textes restent.
+async function lancerFilm(section) {
+  const toile = section.querySelector('canvas'), titres = [...section.querySelectorAll('.plan')], html = document.documentElement;
+  if (sansAnimation.matches) return section.classList.add('fixe');
+  let film;
+  const vueDe = (n, horloge, appui) => ({ recette: DEMO, n, utiles: ingredientsEtape(DEMO, n), horloge, appui });
+  try {
+    await Promise.all([500, 600].map(g => document.fonts.load(g + ' 20px Onest')));
+    const { creerFilm } = await import('./film3d.js');
+    if (!section.isConnected) return;
+    film = creerFilm(toile, vueDe(0));
+  } catch { return section.classList.add('fixe'); }
+
+  let n = 0, suite = 2800, appui = false, montre = '0', avant = 0, x = 0, y = 0;
+  section.onpointermove = e => { if (e.pointerType === 'mouse') { x = e.clientX / innerWidth * 2 - 1; y = e.clientY / innerHeight * 2 - 1; } };
+  toile.addEventListener('webglcontextlost', () => section.isConnected && section.classList.add('fixe'));
+  requestAnimationFrame(function image(ms) {
+    if (!section.isConnected) { html.classList.remove('film-visible'); return film.detruire(); }
+    requestAnimationFrame(image);
+    const r = section.getBoundingClientRect(), visible = r.bottom > 0 && r.top < innerHeight;
+    html.classList.toggle('film-visible', visible); // la soie du fond fait une pause
+    if (!visible || ms - avant < 15) return;
+    const sec = Math.min(.1, (ms - avant) / 1000), p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))), plan = p < .2 ? 0 : p < .55 ? 1 : p < .86 ? 2 : 3;
+    avant = ms;
+    titres.forEach((t, i) => t.classList.toggle('actif', i === plan));
+    // une étape toutes les 3,4 s ; le bouton du téléphone s'enfonce juste avant
+    suite -= sec * 1000;
+    appui = suite < 260;
+    if (suite < 0) { n = (n + 1) % DEMO.etapes.length; suite = 3400; appui = false; }
+    if (plan === 3) { n = 2; suite = 3400; appui = false; }
+    const horloge = plan === 3 ? `29:${String(59 - Math.floor(ms / 1000) % 60).padStart(2, '0')}` : '', etat = [n, horloge, appui].join();
+    if (etat !== montre) { montre = etat; film.montrer(vueDe(n, horloge, appui)); }
+    film.avancer(p);
+    film.viser(x, y);
+    film.rendre(ms, sec);
+    toile.classList.add('pret');
+  });
 }
