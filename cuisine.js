@@ -33,11 +33,11 @@ function demarrerCuisine(recette) {
   }
   // Étape de cuisson sans temps : un minuteur à régler, qui part du temps de cuisson du site
   const sansTemps = cuissonsSansTemps(recette), minutes = {}, cuissonSite = recette.temps?.cuisson;
+  const enMinutes = m => m < 60 ? m + (m > 1 ? ' minutes' : ' minute') : dureeCourte(m * 60);
   function regler(n) {
     if (!sansTemps.includes(n - 1)) return '';
     minutes[n] ??= Math.max(1, Math.round((cuissonSite || 600) / 60));
-    return `<div class="regler"><p>${cuissonSite ? `Temps non précisé dans l’étape. La recette annonce ${dureeCourte(cuissonSite)} de cuisson en tout.` : 'Temps non précisé dans la recette. Règle-le toi-même.'}</p>
-      <button data-min="-1" aria-label="Une minute de moins">−</button><button class="fort" id="partir">Lancer ${dureeCourte(minutes[n] * 60)}</button><button data-min="1" aria-label="Une minute de plus">+</button></div>`;
+    return `<div class="regler"><button data-min="-1" aria-label="Une minute de moins">−</button><button class="lancer fort" id="partir" aria-label="Lancer le minuteur">${enMinutes(minutes[n])}</button><button data-min="1" aria-label="Une minute de plus">+</button></div>`;
   }
   let liste = false; // liste complète des ingrédients, ouverte par le bouton du haut
   function afficher() {
@@ -118,10 +118,10 @@ function demarrerCuisine(recette) {
     }
     if (min) {
       minutes[etat.etape] = Math.max(1, minutes[etat.etape] + Number(min.dataset.min));
-      $('#partir').textContent = 'Lancer ' + dureeCourte(minutes[etat.etape] * 60);
+      $('#partir').textContent = enMinutes(minutes[etat.etape]);
     }
     if (e.target.closest('#partir')) lancer(minutes[etat.etape] * 60, 'Cuisson, étape ' + etat.etape);
-    if (duree) lancer(Number(duree.dataset.s), nommer(Number(duree.dataset.debut)));
+    else if (duree) lancer(Number(duree.dataset.s), nommer(Number(duree.dataset.debut)));
     if (note) {
       const i = Number(note.dataset.note), nom = recette.ingredients[i];
       $('#note-cuisine h2').textContent = ajuster(nom, etat.portions / recette.portions).replace(/\*+/g, '');
