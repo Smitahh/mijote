@@ -15,15 +15,15 @@ async function reduire(fichier) {
 async function lirePhotos(fichiers) {
   if (fichiers.length > 3) throw Error('Trois photos au maximum par recette.');
   let photos, d;
-  try { photos = await Promise.all([...fichiers].map(reduire)); } catch { throw Error('Cette image ne s’ouvre pas. Essaie avec une photo JPEG ou PNG.'); }
+  try { photos = await Promise.all([...fichiers].map(reduire)); } catch { throw Error('Image illisible. Formats acceptés : JPEG et PNG.'); }
   try {
     d = await (await fetch(RELAIS, { method: 'POST', body: JSON.stringify({ photos }) })).json();
   } catch {
-    throw Error('Le relais ne répond pas. Vérifie ta connexion et réessaie.');
+    throw Error('Connexion impossible. Réessaie dans un instant.');
   }
-  if (d.erreur === 'quota') throw Error('La limite gratuite du jour est atteinte. Réessaie demain, ou écris la recette à la main.');
+  if (d.erreur === 'quota') throw Error('Limite de lectures atteinte pour aujourd’hui.');
   const lectures = (d.lectures || []).map(rangerLecture).filter(Boolean);
-  if (!lectures.length) throw Error(d.erreur ? 'La lecture n’a pas abouti. Réessaie dans un instant.' : 'Je n’ai pas trouvé de recette sur cette photo. Essaie de plus près, bien à plat.');
+  if (!lectures.length) throw Error(d.erreur ? 'La lecture a échoué. Réessaie dans un instant.' : 'Aucune recette trouvée sur cette photo.');
   return { recette: lectures[0], photos, doutes: comparer(...lectures) };
 }
 
@@ -48,8 +48,9 @@ function rangerLecture(texte) {
 function comparer(a, b) {
   const nombres = t => (t.match(/\d+(?:[.,/]\d+)?/g) || []).join(' ');
   const pareil = (x, y) => nombres(x) === nombres(y) && (!motsCles(x).length || motsCles(x).some(m => sansAccents(y).includes(m)));
+  const tousB = b && nombres([...b.etapes, ...(b.notes || [])].join(' ')).split(' ');
   return [
     ...a.ingredients.filter(i => i.includes('[?]') || b && !b.ingredients.some(j => pareil(i, j))),
-    ...a.etapes.filter(e => e.includes('[?]') || b && nombres(e) && !b.etapes.some(f => nombres(f) === nombres(e)))
+    ...a.etapes.filter(e => e.includes('[?]') || b && nombres(e) && !nombres(e).split(' ').every(x => tousB.includes(x)))
   ];
 }

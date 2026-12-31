@@ -21,7 +21,8 @@ function accueil() {
         <form class="lien verre" id="import"><label for="lien">Lien de la recette</label>
           <input id="lien" inputmode="url" autocomplete="off" placeholder="Colle un lien de recette" required><button class="fort">Ajouter</button></form>
         <p class="note" id="note" role="status">${message}</p>
-        <a class="main" href="#nouvelle">Ou l’écrire à la main</a></div>
+        <div class="autres"><label class="bouton verre" id="photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h3.2L8.8 5h6.4l1.6 2.5H20a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5z"/><circle cx="12" cy="13" r="3.6"/></svg>Lire une photo<input type="file" accept="image/*,android/allowCamera" multiple></label>
+          <a class="main" href="#nouvelle">Écrire à la main</a></div></div>
       ${r ? `<section class="encours verre">
         <span>En cours, ${etat.etape ? `étape ${etat.etape} sur ${r.etapes.length}` : 'préparation'}</span>
         <h2>${html(r.titre)}</h2>
@@ -52,6 +53,26 @@ function accueil() {
     }
   };
 
+  $('#photo input').onchange = async ev => {
+    const champ = ev.target, note = $('#note');
+    if (!champ.files.length) return;
+    $('#photo').classList.add('occupe');
+    champ.disabled = true;
+    note.textContent = champ.files.length > 1 ? 'Lecture des photos…' : 'Lecture de la photo…';
+    try {
+      const lue = await lirePhotos(champ.files);
+      if (!note.isConnected) return; // parti sur une autre page entre-temps
+      recetteLue = lue;
+      effacer('brouillon-nouvelle');
+      location.hash = 'nouvelle';
+    } catch (e) {
+      note.textContent = e.message;
+      $('#photo').classList.remove('occupe');
+      champ.disabled = false;
+      champ.value = '';
+    }
+  };
+
   if ($('#chrono')) {
     const battre = () => {
       const s = Math.min(...etat.minuteurs.map(reste)); // le minuteur qui finit en premier
@@ -63,21 +84,44 @@ function accueil() {
   }
 }
 
-// Toutes les recettes, avec une recherche dans les noms et les ingrédients
+// Toutes les recettes : recherche dans les noms et les ingrédients, filtre par catégorie, menu sur chaque recette
+let filtre = ''; // gardé quand on ouvre une recette puis qu'on revient
 function mesRecettes() {
-  const recettes = lireRecettes();
+  let recettes = lireRecettes();
   vue.innerHTML = `
     <div class="tete page-tete"><h1>Mes recettes</h1>
       ${recettes.length ? '<input id="recherche" type="search" placeholder="Nom ou ingrédient" aria-label="Chercher une recette">' : ''}</div>
+    <div class="filtres" id="filtres" role="group" aria-label="Catégories"></div>
     <ul class="recettes" id="resultats"></ul>
     <p class="doux" id="vide" role="status"></p>`;
   const afficher = () => {
     const cherche = simple($('#recherche')?.value || '').split(/\s+/);
-    const trouvees = recettes.filter(r => cherche.every(m => simple(r.titre + ' ' + r.ingredients.join(' ')).includes(m)));
-    $('#resultats').innerHTML = trouvees.map(carte).join('');
+    const presentes = CATEGORIES.filter(c => recettes.some(r => categorie(r) === c));
+    if (!presentes.includes(filtre)) filtre = '';
+    $('#filtres').innerHTML = presentes.length > 1 ? ['', ...presentes].map(c => `<button data-c="${c}" aria-pressed="${c === filtre}">${c || 'Toutes'} <span>${c ? recettes.filter(r => categorie(r) === c).length : recettes.length}</span></button>`).join('') : '';
+    const trouvees = recettes.filter(r => (!filtre || categorie(r) === filtre) && cherche.every(m => simple(r.titre + ' ' + r.ingredients.join(' ')).includes(m)));
+    $('#resultats').innerHTML = trouvees.map(r => carte(r).replace('</li>', `<details class="menu" data-id="${r.id}">
+      <summary aria-label="Options de ${html(r.titre)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></summary>
+      <div><label>Catégorie<select>${CATEGORIES.map(c => `<option${c === categorie(r) ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
+      <a href="#modifier-${r.id}">Modifier</a><button class="danger">Supprimer</button></div></details></li>`)).join('');
     $('#vide').textContent = trouvees.length ? '' : recettes.length ? 'Aucune recette ne correspond.' : 'Aucune recette pour l’instant. Ajoute la première depuis l’accueil.';
   };
   if (recettes.length) $('#recherche').oninput = afficher;
+  $('#filtres').onclick = e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    filtre = b.dataset.c;
+    afficher();
+    $(`#filtres [data-c="${filtre}"]`)?.focus();
+  };
+  $('#resultats').onchange = e => {
+    ecrire('recettes', lireRecettes().map(r => r.id === e.target.closest('.menu').dataset.id ? { ...r, categorie: e.target.value } : r));
+    recettes = lireRecettes();
+    afficher();
+  };
+  $('#resultats').onclick = e => {
+    if (e.target.closest('.menu .danger')) supprimer(e.target.closest('.menu').dataset.id, () => { recettes = lireRecettes(); afficher(); });
+  };
   afficher();
 }
 
@@ -86,7 +130,7 @@ function lignesTemps(r) {
   const t = temps(r);
   const detail = [t.preparation && dureeCourte(t.preparation) + ' de préparation', t.cuisson && dureeCourte(t.cuisson) + ' de cuisson', !t.enPlus && t.repos && dureeCourte(t.repos) + ' de repos'].filter(Boolean).join(', ');
   if (t.total) return `<p class="total">${tempsTotal(r)}${t.enPlus ? '' : ' au total'}</p>${detail ? `<p class="doux">${detail}</p>` : ''}${t.doute ? `<p class="doux">À vérifier : une étape demande à elle seule ${dureeCourte(t.doute)} de cuisson.</p>` : ''}`;
-  return `<p class="doux">Temps total non indiqué.${detail ? ` D’après les étapes : ${detail}.` : ''}</p>`;
+  return detail ? `<p class="total">${detail}</p>` : '';
 }
 
 // Une étape, avec ses temps de cuisson et de repos à droite (dessous sur téléphone)
@@ -153,37 +197,48 @@ function fiche(r) {
   afficherPortions();
 }
 
-function formulaire(r) {
-  vue.innerHTML = `<form class="verre fiche">
-    <h1>${r ? 'Modifier la recette' : 'Ajouter une recette'}</h1>
+// lue = recette lue sur une photo, à vérifier avant de l'enregistrer
+function formulaire(r, lue) {
+  vue.innerHTML = `${lue ? `<div class="relecture"><div class="original verre" tabindex="0" aria-label="Ta photo">${lue.photos.map(p => `<img src="${p}" alt="Photo de la recette">`).join('')}</div>` : ''}<form class="verre fiche">
+    <h1>${lue ? 'Vérifier la recette' : r ? 'Modifier la recette' : 'Ajouter une recette'}</h1>
     <label for="f-titre">Nom</label><input id="f-titre" required>
     <label for="f-description">Description <small>facultatif</small></label><textarea id="f-description" rows="2"></textarea>
-    <div class="duo"><div><label for="f-portions">Portions</label><input id="f-portions" type="number" min="1" max="50" required></div>
+    <div class="duo"><div><label for="f-portions">Portions</label><input id="f-portions" type="number" min="1" max="50" required${lue ? ' placeholder="?"' : ''}></div>
       <div><label for="f-total">Temps total <small>en minutes, facultatif</small></label><input id="f-total" type="number" min="0"></div></div>
-    <label for="f-ingredients">Ingrédients <small>un par ligne, par exemple « 250 g de farine »</small></label><textarea id="f-ingredients" rows="8" required></textarea>
-    <label for="f-etapes">Étapes <small>une par ligne ; « Cuire 30 minutes » donnera un minuteur</small></label><textarea id="f-etapes" rows="10" required></textarea>
+    <label for="f-ingredients">Ingrédients <small>${lue?.doutes.some(d => lue.recette.ingredients.includes(d)) ? 'lignes surlignées à vérifier' : 'un par ligne, par exemple « 250 g de farine »'}</small></label><div class="zone"><textarea id="f-ingredients" rows="8" required></textarea></div>
+    <label for="f-etapes">Étapes <small>${lue?.doutes.some(d => lue.recette.etapes.includes(d)) ? 'lignes surlignées à vérifier' : 'une par ligne ; « Cuire 30 minutes » donnera un minuteur'}</small></label><div class="zone"><textarea id="f-etapes" rows="10" required></textarea></div>
+    <label for="f-categorie">Catégorie</label><select id="f-categorie">${CATEGORIES.map(c => `<option>${c}</option>`).join('')}</select>
     <p id="erreur" role="alert"></p>
     <div class="actions"><button class="fort">Enregistrer</button><a class="bouton" id="annuler" href="#${r ? 'recette-' + r.id : 'accueil'}">Annuler</a>
-    ${r ? '<button type="button" class="danger" id="supprimer">Supprimer</button>' : ''}</div></form>`;
-  $('#f-titre').value = r?.titre || '';
-  $('#f-portions').value = r?.portions || 4;
-  $('#f-description').value = r?.description || '';
-  $('#f-total').value = Math.round((r && temps(r).total || 0) / 60) || '';
-  $('#f-ingredients').value = r?.ingredients.join('\n') || '';
-  $('#f-etapes').value = r?.etapes.join('\n') || '';
+    ${r ? '<button type="button" class="danger" id="supprimer">Supprimer</button>' : ''}</div></form>${lue ? '</div>' : ''}`;
+  const base = r || lue?.recette;
+  $('#f-titre').value = base?.titre || '';
+  $('#f-portions').value = base?.portions || (lue ? '' : 4); // pas écrit sur la photo : on ne l'invente pas
+  $('#f-description').value = base?.description || '';
+  $('#f-total').value = Math.round((base && temps(base).total || 0) / 60) || '';
+  $('#f-ingredients').value = base?.ingredients.join('\n') || '';
+  $('#f-etapes').value = base?.etapes.join('\n') || '';
+  if (base) $('#f-categorie').value = categorie(base);
   // Brouillon : la saisie survit à un rechargement de la page
-  const brouillon = 'brouillon-' + (r?.id || 'nouvelle'), champs = [...vue.querySelectorAll('input, textarea')];
-  lire(brouillon, []).forEach((v, i) => champs[i].value = v);
-  $('.fiche').oninput = () => ecrire(brouillon, champs.map(c => c.value));
+  const brouillon = 'brouillon-' + (r?.id || 'nouvelle'), champs = [...vue.querySelectorAll('input, textarea, select')];
+  lire(brouillon, []).forEach((v, i) => champs[i] && (champs[i].value = v));
+  $('.fiche').oninput = () => { ecrire(brouillon, champs.map(c => c.value)); surligner(); };
+  // Les lignes douteuses sont surlignées ; corriger la ligne enlève le surlignage
+  const surligner = () => lue?.doutes.length && ['#f-ingredients', '#f-etapes'].forEach(id => {
+    const zone = $(id).parentNode;
+    if (!zone.querySelector('.fond')) { zone.classList.add('surlignee'); zone.insertAdjacentHTML('afterbegin', '<div class="fond" aria-hidden="true"></div>'); }
+    zone.querySelector('.fond').innerHTML = $(id).value.split('\n').map(l => lue.doutes.includes(l) ? `<mark>${html(l)}</mark>` : html(l)).join('\n') + '\n';
+  });
+  surligner();
   $('#annuler').onclick = () => effacer(brouillon);
   const lignes = id => $(id).value.split('\n').map(l => l.replace(/^\s*[-•*]\s*/, '').trim()).filter(Boolean);
 
   $('.fiche').onsubmit = ev => {
     ev.preventDefault();
-    const n = { ...r, id: r?.id || Date.now().toString(36), titre: $('#f-titre').value.trim(), description: $('#f-description').value.trim(),
-      temps: { ...r?.temps, total: $('#f-total').value * 60 }, portions: Number($('#f-portions').value), ingredients: lignes('#f-ingredients'), etapes: lignes('#f-etapes') };
+    const n = { ...base, id: r?.id || Date.now().toString(36), titre: $('#f-titre').value.trim(), description: $('#f-description').value.trim(),
+      temps: { ...base?.temps, total: $('#f-total').value * 60 }, portions: Number($('#f-portions').value), categorie: $('#f-categorie').value, ingredients: lignes('#f-ingredients'), etapes: lignes('#f-etapes') };
     if (!n.titre || !n.ingredients.length || !n.etapes.length) return $('#erreur').textContent = 'Il faut un nom, au moins un ingrédient et une étape.';
-    if (n.temps.total !== (r && temps(r).total || 0)) n.temps = { total: n.temps.total }; // total changé à la main : l'ancien détail ne colle plus
+    if (n.temps.total !== (base && temps(base).total || 0)) n.temps = { total: n.temps.total }; // total changé à la main : l'ancien détail ne colle plus
     if (r && n.etapes.length !== r.etapes.length) delete n.images; // les photos ne tomberaient plus sur les bonnes étapes
     const autres = lireRecettes();
     ecrire('recettes', r ? autres.map(x => x.id === r.id ? n : x) : [n, ...autres]);
@@ -201,6 +256,31 @@ function formulaire(r) {
 
 $('#cuisine header').insertAdjacentHTML('beforeend', BOUTON_CAST);
 
+// Un menu ouvert se ferme dès qu'on touche ailleurs
+addEventListener('pointerdown', e => document.querySelectorAll('.menu[open]').forEach(m => m.contains(e.target) || (m.open = false)));
+addEventListener('keydown', e => e.key === 'Escape' && document.querySelectorAll('.menu[open]').forEach(m => m.open = false));
+
+// Supprime tout de suite, avec quelques secondes pour annuler
+let finAnnuler;
+function supprimer(id, apres) {
+  const avant = lireRecettes(), place = avant.findIndex(r => r.id === id), suivi = lire('cuisine-' + id);
+  ecrire('recettes', avant.filter(r => r.id !== id));
+  effacer('cuisine-' + id);
+  apres();
+  $('#annonce span').textContent = 'Recette supprimée';
+  $('#annonce').hidden = false;
+  clearTimeout(finAnnuler);
+  finAnnuler = setTimeout(() => $('#annonce').hidden = true, 7000);
+  $('#annonce button').onclick = () => {
+    const l = lireRecettes();
+    l.splice(place, 0, avant[place]);
+    ecrire('recettes', l);
+    if (suivi) ecrire('cuisine-' + id, suivi);
+    $('#annonce').hidden = true;
+    if (/^(#accueil|#recettes|)$/.test(location.hash)) { const y = scrollY; router(); scrollTo(0, y); }
+  };
+}
+
 function router() {
   arreter?.();
   arreter = null;
@@ -211,7 +291,10 @@ function router() {
   $('#page').hidden = $('#fond').hidden = !!cuisine;
   $('#onglet').toggleAttribute('aria-current', action === 'recettes');
   if (cuisine) arreter = demarrerCuisine(r);
-  else if (action === 'nouvelle') formulaire();
+  else if (action === 'nouvelle') {
+    formulaire(null, recetteLue);
+    recetteLue = null; // la photo n'est pas gardée
+  }
   else if (action === 'recettes') mesRecettes();
   else if (action === 'recette' && r) fiche(r);
   else if (action === 'modifier' && r) formulaire(r);

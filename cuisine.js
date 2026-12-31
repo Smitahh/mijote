@@ -46,7 +46,7 @@ function demarrerCuisine(recette, ecran) {
   // etat.liste = liste complète des ingrédients, ouverte par le bouton du haut
   function afficher() {
     const { etape: n, liste } = etat, tous = recette.ingredients.map((_, i) => i);
-    const utiles = n && !liste ? tous.filter(i => sertDans(recette.ingredients[i], recette.etapes[n - 1])) : [];
+    const utiles = n && !liste ? ingredientsEtape(recette, n - 1) : [];
     $('#texte').innerHTML = n && !liste ? texteEtape(recette.etapes[n - 1], recette.etapes[n - 2]) + regler(n) : `<h1>${n ? 'Ingrédients' : 'Sors les ingrédients'}</h1>` + coches(tous, true);
     $('#texte').scrollTop = 0;
     $('#liste').hidden = !n; // à l'étape 0, la liste est déjà affichée

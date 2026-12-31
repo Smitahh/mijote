@@ -32,7 +32,13 @@ function trouverDurees(texte) {
       : m[3] ? m[3] * 60 + Number(m[4])
       : parseFloat(m[5].replace(',', '.')) * { h: 3600, m: 60, s: 1 }[unite];
     return { debut: m.index, texte: m[0], secondes: Math.round(s) };
-  }).filter(d => d.secondes > 0);
+  }).filter(d => d.secondes > 0).reduce((suite, d) => { // « 45 min à 1 h » : une seule durée, la plus courte
+    const a = suite.at(-1), entre = a && texte.slice(a.debut + a.texte.length, d.debut);
+    if (a && d.secondes > a.secondes && (/^\s*(à|-|–)\s*$/.test(entre) || /^\s*et\s*$/.test(entre) && /entre\s*$/i.test(texte.slice(0, a.debut))))
+      a.texte = texte.slice(a.debut, d.debut + d.texte.length);
+    else suite.push(d);
+    return suite;
+  }, []);
 }
 function dureeCourte(s) {
   if (s < 60) return s + ' s';
@@ -188,6 +194,40 @@ function motsCles(ingredient) {
 }
 function sertDans(ingredient, etape) {
   return motsCles(ingredient).some(m => new RegExp('\\b' + m + '[sx]?\\b').test(sansAccents(etape)));
+}
+
+// Ingrédients à montrer à l'étape n : seulement la première fois qu'ils servent.
+// Ils reviennent si l'étape parle d'une partie (« le reste du beurre », « 50 g de beurre ») ou si l'ingrédient a plusieurs lignes.
+const PARTIE = '(?:\\b(?:rest\\w+|moiti\\w+|tiers|quart|partie|cuil\\w*|pinc\\w+|noix|filet|louche|peu)\\b|\\d\\s*(?:k?g|[cdm]?l)\\b)';
+function ingredientsEtape(r, n) {
+  const etape = sansAccents(r.etapes[n]), mots = r.ingredients.map(motsCles);
+  return r.ingredients.map((_, i) => i).filter(i => {
+    if (!sertDans(r.ingredients[i], r.etapes[n])) return false;
+    if (!r.etapes.slice(0, n).some(e => sertDans(r.ingredients[i], e))) return true;
+    return mots.some((l, j) => j !== i && l.some(m => mots[i].includes(m)))
+      || mots[i].some(m => new RegExp(`${PARTIE}[^.,;]{0,25}\\b${m}|\\b${m}[sx]?\\s+restant`).test(etape));
+  });
+}
+
+// --- Catégories : celle choisie à la main ou donnée par le site, sinon devinée d'après le nom et les ingrédients ---
+const CATEGORIES = ['Entrées', 'Plats', 'Desserts', 'Boulangerie', 'Apéro', 'Sauces', 'Boissons'];
+const SALE = /\b(oignons?|echalotes?|ail|lardons?|jambon|poulet|dinde|boeuf|porc|veau|agneau|canard|saucisses?|merguez|saumon|thon|cabillaud|poissons?|crevettes?|moutarde|bouillon|parmesan|gruyere|mozzarella|feta|poivrons?|courgettes?|tomates?|poireaux?|champignons?)\b/;
+const PAR_NOM = [
+  ['Boulangerie', /\b(pains?(?! (?:perdu|de viande|de poisson|d.epices?))|brioches?|croissants?|baguettes?|focaccias?|naans?|viennoiseries?|chouquettes?)\b/],
+  ['Desserts', /\b(gateaux?|cookies?|crepes?|gaufres?|pancakes?|tiramisu|brownies?|fondant|moelleux|muffins?|clafoutis|flans?|sorbets?|biscuits?|sables|macarons?|compotes?|crumbles?|cheesecakes?|panna cotta|madeleines?|financiers?|beignets?|meringues?|mousse|entremets|desserts?|salade de fruits|creme (?:brulee|dessert|anglaise|patissiere)|pain (?:perdu|d.epices?)|riz au lait)\b/],
+  ['Boissons', /\b(smoothies?|cocktails?|limonades?|jus|milkshakes?|vin chaud|mojito|citronnade|sirops?|chocolat chaud|the glace)\b/],
+  ['Sauces', /^(sauces?|vinaigrettes?|pesto|mayonnaise|bechamel|ketchup|chutney)\b/],
+  ['Apéro', /\b(tapenade|houmous|guacamole|verrines?|tartinades?|gougeres?|cakes? sales?|rillettes|blinis?|aperitif|apero)\b/],
+  ['Entrées', /\b(soupes?|veloutes?|salades?|gaspacho|terrines?|potages?|carpaccio)\b/]
+];
+const PAR_SITE = [['Desserts', /dessert|gateau|gouter|patisserie|biscuit|cake/], ['Entrées', /entree|soupe|salade|starter/], ['Apéro', /aperitif|apero|appetizer|snack/],
+  ['Boissons', /boisson|drink|cocktail/], ['Sauces', /sauce|condiment/], ['Boulangerie', /pain|boulang|viennois|bread/], ['Plats', /plat|main|dinner/]];
+const parmi = (regles, t) => regles.find(([, mots]) => mots.test(simple(t)))?.[0];
+function categorie(r) {
+  if (r.categorie) return r.categorie;
+  const nom = parmi(PAR_NOM, r.titre), sale = SALE.test(simple(r.ingredients.join(' ')));
+  if (nom && !(nom === 'Desserts' && sale)) return nom;
+  return sale || !/\b(sucre|chocolat|miel|cassonade)\b/.test(simple(r.ingredients.join(' '))) ? 'Plats' : 'Desserts';
 }
 
 // --- Thème clair / sombre ---

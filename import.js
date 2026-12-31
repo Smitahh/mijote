@@ -109,9 +109,11 @@ function convertir(blocs, lien, page = {}) {
   // Une image répétée sur plusieurs étapes, ou la photo du plat, ne montre pas le geste : on l'ignore
   const toutes = etapes.flatMap(e => e.images);
   const images = etapes.map(e => e.images.filter(u => u !== photo && toutes.indexOf(u) === toutes.lastIndexOf(u)));
+  const titre = nettoyer(r.name) || 'Recette sans nom';
   return {
     id: Date.now().toString(36),
-    titre: nettoyer(r.name) || 'Recette sans nom',
+    titre,
+    categorie: parmi(PAR_NOM, titre) === 'Boulangerie' ? 'Boulangerie' : parmi(PAR_SITE, liste(r.recipeCategory).join(' ')),
     portions: portions > 0 ? Math.min(portions, 50) : 4,
     ingredients,
     etapes: etapes.map(e => e.texte),

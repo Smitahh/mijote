@@ -306,3 +306,50 @@ cast-media-player,touch-controls{display:none!important}
 .tele .cuisine .lancer{padding:0;background:none;box-shadow:none;color:var(--accent)}
 .tele #gauche #utiles{max-height:none}
 .tele #texte .avec-note .coche{padding-right:18px}
+
+/* ---------- Recette lue sur une photo ---------- */
+.autres{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;margin-top:14px}
+.autres .main{margin:0}
+#photo{position:relative;gap:10px;margin:0;cursor:pointer}
+#photo svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+#photo input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0} /* le bouton entier ouvre le choix de photo */
+#photo:has(:focus-visible){outline:3px solid var(--accent);outline-offset:3px}
+#photo.occupe{opacity:.55;pointer-events:none}
+.relecture{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start;margin-top:32px}
+.relecture .fiche{max-width:none;margin:0}
+.original{position:sticky;top:24px;max-height:calc(100vh - 48px);overflow:auto;padding:10px}
+.original img{display:block;width:100%;border-radius:22px}
+.original img+img{margin-top:10px}
+@media(max-width:760px){
+  .relecture{grid-template-columns:minmax(0,1fr);gap:14px;margin-top:20px}
+  .original{top:8px;z-index:1;max-height:34vh;padding:6px;border-radius:24px;background:var(--uni)} /* reste visible pendant qu'on relit */
+  .original img{border-radius:18px}
+  .relecture :is(input,textarea){scroll-margin-top:38vh}
+}
+/* Lignes à vérifier : surlignées derrière le texte du champ */
+.zone{position:relative}
+.surlignee textarea{position:relative;display:block;background:none;resize:none;field-sizing:content;min-height:8em}
+.surlignee .fond{position:absolute;inset:0;padding:11px 17px;overflow:hidden;border-radius:18px;background:var(--creux);color:transparent;font:400 16px/1.5 Onest,sans-serif;white-space:pre-wrap;overflow-wrap:break-word}
+.surlignee mark{border-radius:5px;background:color-mix(in srgb,var(--cuivre) 45%,transparent);color:transparent;box-shadow:0 0 0 3px color-mix(in srgb,var(--cuivre) 45%,transparent)}
+
+/* ---------- Mes recettes : catégories et menu ---------- */
+select{min-height:46px;padding:0 14px;border:1px solid var(--bord);border-radius:18px;background:var(--uni);color:var(--texte);font:500 16px Onest,sans-serif}
+.filtres{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 20px}
+.filtres:empty{display:none}
+.page .filtres button{gap:7px;min-height:42px;padding:4px 17px;font-weight:500}
+.filtres span{font-size:13px;opacity:.7}
+.page .filtres [aria-pressed=true]{border-color:transparent!important;background:var(--cuivre)!important;color:var(--sur-cuivre)}
+.recettes li{position:relative}
+.recettes li:has(.menu) a.verre{padding-right:54px}
+.recettes li:has(.menu[open]){z-index:2}
+.menu{position:absolute;top:8px;right:6px}
+.menu summary{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;list-style:none;cursor:pointer}
+.menu summary::-webkit-details-marker{display:none}
+.menu summary:hover,.menu[open] summary{background:var(--creux)}
+.menu svg{width:20px;fill:currentColor}
+.menu>div{position:absolute;top:48px;right:0;display:grid;gap:4px;width:224px;padding:12px;border:1px solid var(--bord);border-radius:22px;background:var(--uni);box-shadow:0 18px 40px var(--ombre)}
+.menu label{margin:0 0 4px;padding:0 6px;font-size:14px;font-weight:500;color:var(--doux)}
+.menu select{width:100%;margin-top:6px}
+.recettes .menu a,.page .menu button{display:flex;justify-content:flex-start;align-items:center;height:auto;min-height:44px;padding:0 10px;border:0;border-radius:14px;background:none!important;box-shadow:none!important;font-size:16px;font-weight:500}
+.menu :is(a,button):hover{background:var(--creux)!important}
+.annonce{position:fixed;left:50%;bottom:24px;z-index:5;display:flex;align-items:center;gap:14px;padding:8px 8px 8px 22px;border:1px solid var(--bord);border-radius:34px;background:var(--uni);box-shadow:0 18px 40px var(--ombre);transform:translateX(-50%);white-space:nowrap}
