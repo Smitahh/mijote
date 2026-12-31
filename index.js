@@ -109,7 +109,7 @@ function fiche(r) {
         <div><h1>${html(r.titre)}</h1>
           ${r.description ? `<p class="description">${html(r.description)}</p>` : ''}
           ${lignesTemps(r)}
-          <div class="actions"><button class="fort" id="cuisiner">Cuisiner</button><a class="bouton" href="#modifier-${r.id}">Modifier</a></div></div>
+          <div class="actions"><button class="fort" id="cuisiner">Cuisiner</button><a class="bouton" href="#modifier-${r.id}">Modifier</a>${BOUTON_CAST}</div></div>
       </div>
     </section>
     <div class="colonnes">
@@ -199,6 +199,8 @@ function formulaire(r) {
   });
 }
 
+$('#cuisine header').insertAdjacentHTML('beforeend', BOUTON_CAST);
+
 function router() {
   arreter?.();
   arreter = null;
@@ -214,6 +216,7 @@ function router() {
   else if (action === 'recette' && r) fiche(r);
   else if (action === 'modifier' && r) formulaire(r);
   else accueil();
+  if (cuisine || action === 'recette' && r) preparerCast();
   scrollTo(0, 0);
 }
 addEventListener('hashchange', router);

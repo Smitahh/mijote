@@ -1,12 +1,16 @@
-// Mode cuisine. Cette vue servira aussi d'écran sur le Nest Hub.
+// Mode cuisine. La même vue s'affiche sur l'écran Cast (cast/index.html).
+let partager = () => {}; // appelée à chaque changement : cast.js et ecran.js s'en servent pour rester synchronisés
+let vueCuisine = null;   // la recette ouverte, son état, et de quoi recevoir un état venu de l'autre appareil
+
+// ecran = { quitter, terminer } sur l'écran Cast, rien sur le site.
 // Renvoie une fonction qui arrête tout quand on quitte la vue.
-function demarrerCuisine(recette) {
+function demarrerCuisine(recette, ecran) {
   const id = recette.id, cle = 'cuisine-' + id;
   const arret = new AbortController(), ecoute = { signal: arret.signal };
   // etape 0 = préparation des ingrédients
   const etat = { etape: 0, coches: [], minuteurs: [], portions: recette.portions, ...lire(cle, {}) };
   const derniere = recette.etapes.length;
-  const sauver = () => ecrire(cle, etat);
+  const sauver = () => { ecrire(cle, etat); partager(recette, etat); };
   ecrire('en-cours', id);
   sauver();
 
@@ -39,9 +43,9 @@ function demarrerCuisine(recette) {
     minutes[n] ??= Math.max(1, Math.round((cuissonSite || 600) / 60));
     return `<div class="regler"><button data-min="-1" aria-label="Une minute de moins">−</button><button class="lancer fort" id="partir" aria-label="Lancer le minuteur">${enMinutes(minutes[n])}</button><button data-min="1" aria-label="Une minute de plus">+</button></div>`;
   }
-  let liste = false; // liste complète des ingrédients, ouverte par le bouton du haut
+  // etat.liste = liste complète des ingrédients, ouverte par le bouton du haut
   function afficher() {
-    const n = etat.etape, tous = recette.ingredients.map((_, i) => i);
+    const { etape: n, liste } = etat, tous = recette.ingredients.map((_, i) => i);
     const utiles = n && !liste ? tous.filter(i => sertDans(recette.ingredients[i], recette.etapes[n - 1])) : [];
     $('#texte').innerHTML = n && !liste ? texteEtape(recette.etapes[n - 1], recette.etapes[n - 2]) + regler(n) : `<h1>${n ? 'Ingrédients' : 'Sors les ingrédients'}</h1>` + coches(tous, true);
     $('#texte').scrollTop = 0;
@@ -75,32 +79,41 @@ function demarrerCuisine(recette) {
   function ajusterTaille() {
     const t = $('#texte');
     t.style.fontSize = '';
-    const grand = innerWidth > 760, ingredients = !etat.etape || liste;
-    let taille = ingredients ? (grand ? 34 : 22) : grand ? Math.max(54, Math.min(88, Math.round(innerHeight * .09))) : 39; // grand écran, grand texte
-    const mini = ingredients ? 17 : 22;
+    const grand = innerWidth > 760, ingredients = !etat.etape || etat.liste, tele = document.documentElement.classList.contains('tele');
+    let taille = ingredients ? (grand ? 34 : 22) : tele ? 58 : grand ? Math.max(54, Math.min(88, Math.round(innerHeight * .09))) : 39; // grand écran, grand texte
+    const mini = tele ? 12 : ingredients ? 17 : 22; // une TV ne défile pas : tout doit tenir
     do t.style.fontSize = taille + 'px'; while ((t.scrollHeight > t.clientHeight || t.scrollWidth > t.clientWidth) && (taille -= 1) >= mini);
+    if (!tele) return;
+    const cote = $('#cote');
+    let zoom = 1;
+    do $('#utiles').style.zoom = zoom; while (cote.scrollHeight > cote.clientHeight && (zoom -= .05) > .4); // les minuteurs, eux, restent gros
   }
 
   // --- Navigation ---
   function aller(n) {
     if (n < 0 || n > derniere) return;
     etat.etape = n;
-    liste = false;
+    etat.liste = false;
     sauver();
     afficher();
   }
   $('#precedent').onclick = () => aller(etat.etape - 1);
   $('#suivant').onclick = () => {
     if (etat.etape < derniere) return aller(etat.etape + 1);
+    if (ecran) return ecran.terminer();
+    partager(recette, null); // recette finie
     effacer('en-cours');
     effacer(cle);
     message = 'C’est prêt. Bonne dégustation.';
     location.hash = 'accueil';
   };
-  $('#liste').onclick = () => { liste = !liste; afficher(); };
-  $('#quitter').onclick = e => etat.minuteurs.length
-    ? confirmer(e.target, 'Quitter ? Rien ne sonnera', () => location.hash = 'accueil')
-    : location.hash = 'recette-' + id;
+  $('#liste').onclick = () => { etat.liste = !etat.liste; sauver(); afficher(); };
+  $('#quitter').onclick = e => {
+    if (ecran) return ecran.quitter();
+    const caste = document.documentElement.classList.contains('caste'); // l'écran Cast continue et sonnera
+    if (etat.minuteurs.length && !caste) confirmer(e.target, 'Quitter ? Rien ne sonnera', () => location.hash = 'accueil');
+    else location.hash = 'recette-' + id;
+  };
   addEventListener('keydown', e => {
     if ($('#note-cuisine').open) return;
     if (e.key === 'ArrowRight') aller(etat.etape + 1);
@@ -164,6 +177,9 @@ function demarrerCuisine(recette) {
   }
   function changerMinuteurs() {
     sauver();
+    dessinerMinuteurs();
+  }
+  function dessinerMinuteurs() {
     $('#minuteurs').innerHTML = etat.minuteurs.map((m, i) => `<div class="minuteur ${reste(m) <= 0 ? 'sonne' : ''}">
       <div class="verre"><strong class="chiffres"></strong><span>${html(m.nom)}</span></div>
       <div>${boutons(m).map(([a, texte]) => `<button class="verre" data-a="${a}" data-i="${i}">${texte}</button>`).join('')}</div></div>`).join('');
@@ -172,7 +188,7 @@ function demarrerCuisine(recette) {
   }
   function battre() {
     const finis = etat.minuteurs.filter(m => reste(m) <= 0).length;
-    if (finis !== document.querySelectorAll('.sonne').length) return changerMinuteurs();
+    if (finis !== document.querySelectorAll('.sonne').length) return dessinerMinuteurs();
     document.querySelectorAll('.minuteur strong').forEach((el, i) => {
       const s = reste(etat.minuteurs[i]);
       el.textContent = s > 0 ? chrono(s) : 'Prêt';
@@ -183,7 +199,7 @@ function demarrerCuisine(recette) {
   const tic = setInterval(battre, 1000);
 
   // --- Son : deux notes, sans fichier audio. Le navigateur exige un premier appui sur la page. ---
-  let audio;
+  let audio = ecran && new AudioContext();
   addEventListener('pointerdown', () => { audio ||= new AudioContext(); audio.resume(); }, ecoute);
   function bip() {
     if (audio?.state !== 'running') return;
@@ -208,9 +224,20 @@ function demarrerCuisine(recette) {
   document.addEventListener('visibilitychange', garderAllume, ecoute);
   garderAllume();
 
+  // État venu de l'autre appareil. Une simple coche ne redessine pas toute l'étape.
+  function recevoir(nouveau) {
+    const memeVue = nouveau.etape === etat.etape && !nouveau.liste === !etat.liste && nouveau.portions === etat.portions;
+    Object.assign(etat, nouveau);
+    ecrire(cle, etat);
+    if (memeVue) document.querySelectorAll('.coche').forEach(c => c.setAttribute('aria-pressed', etat.coches.includes(Number(c.dataset.i))));
+    else afficher();
+    dessinerMinuteurs();
+  }
+  vueCuisine = { recette, etat, recevoir };
+
   afficher();
-  changerMinuteurs();
+  dessinerMinuteurs();
   document.fonts.ready.then(ajusterTaille);
 
-  return () => { $('#note-cuisine').close(); arret.abort(); clearInterval(tic); audio?.close(); verrou?.release(); };
+  return () => { vueCuisine = null; $('#note-cuisine').close(); arret.abort(); clearInterval(tic); audio?.close(); verrou?.release(); };
 }

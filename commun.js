@@ -16,6 +16,9 @@ function effacer(cle) {
   try { localStorage.removeItem(cle); } catch {}
 }
 
+// Bouton Cast : visible seulement si un écran est disponible (cast.js)
+const BOUTON_CAST = `<button class="caster" aria-label="Caster" title="Caster"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 18v3h3a3 3 0 0 0-3-3zm0-4v2a5 5 0 0 1 5 5h2a7 7 0 0 0-7-7zm0-4v2a9 9 0 0 1 9 9h2A11 11 0 0 0 1 10zm20-7H3a2 2 0 0 0-2 2v3h2V5h18v14h-7v2h7a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"/><path class="plein" d="M5 7v1.6A13 13 0 0 1 13.4 17H19V7z"/></svg></button>`;
+
 const lireRecettes = () => lire('recettes', []);
 
 // --- Durées : trouve « 30 minutes », « 1 h 15 », « 10 à 15 min » dans un texte ---

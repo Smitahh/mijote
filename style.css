@@ -280,3 +280,29 @@ textarea{resize:vertical}
   .cuisine nav button{min-height:64px;font-size:20px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- Cast ---------- */
+.caster{display:none}
+.cast button.caster{display:inline-flex;flex:none;width:52px;padding:0}
+.caster svg{width:24px;fill:currentColor}
+.caster .plein{opacity:0}
+.caste .caster{color:var(--vert)}
+.caste .caster .plein{opacity:1}
+.cast .cuisine header .caster{width:48px;padding:0}
+@media(max-width:760px){ /* place prise par l'icône : « Étape 5 sur 8 » en bas suffit */
+  .cast .cuisine .avance i{display:none}
+  .cast .cuisine header{gap:8px}
+  .cast .cuisine header button{white-space:nowrap}
+}
+/* Page affichée sur l'écran (cast/index.html) */
+cast-media-player,touch-controls{display:none!important}
+.attente{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:24px;background:var(--uni)}
+.attente svg{width:140px}
+.attente p{margin:0;font-size:34px;font-weight:600}
+/* TV : on regarde, on ne touche pas */
+.tele .cuisine{padding:10px 16px} /* certaines TV rognent les bords */
+.tele .cuisine :is(header button,nav button,.voir,.regler,.minuteur button){display:none}
+.tele .cuisine nav{display:block;margin:0 24px 14px;padding:0;border:0;background:none;box-shadow:none}
+.tele .cuisine .lancer{padding:0;background:none;box-shadow:none;color:var(--accent)}
+.tele #gauche #utiles{max-height:none}
+.tele #texte .avec-note .coche{padding-right:18px}
