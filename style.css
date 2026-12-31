@@ -368,7 +368,7 @@ select{min-height:46px;padding:0 14px;border:1px solid var(--bord);border-radius
 .barre select{width:172px;min-height:44px;border-radius:30px;font-size:15px;font-weight:600}
 .barre select:disabled{opacity:.45}
 .page .barre #fermer{flex:none;width:44px;padding:0;font-size:24px;font-weight:400}
-#vue:has(.barre:not([hidden])){padding-bottom:90px}
+#page:has(.barre:not([hidden])){padding-bottom:90px}
 #nouvelle-categorie{width:min(400px,calc(100vw - 32px));padding:22px 24px 24px;border:1px solid var(--bord);border-radius:28px;background:var(--uni);color:var(--texte)}
 #nouvelle-categorie::backdrop{background:rgba(0,0,0,.55)}
 #nouvelle-categorie label{margin:0 0 10px;font:400 23px/1.2 "Young Serif",Georgia,serif}
@@ -380,7 +380,7 @@ select{min-height:46px;padding:0 14px;border:1px solid var(--bord);border-radius
   .barre select{order:1;grid-column:span 2;width:100%}
   .barre #jeter{order:2;grid-column:span 2}
   .barre button{padding:6px 10px!important}
-  #vue:has(.barre:not([hidden])){padding-bottom:140px}
+  #page:has(.barre:not([hidden])){padding-bottom:140px}
 }
 @media(max-width:350px){.barre{grid-template-columns:72px 1fr 1fr 44px}.page .barre :is(b,button:not(#fermer),select){padding-inline:4px!important;font-size:13px}}
 
@@ -414,3 +414,16 @@ button,.bouton,a.verre{transition:filter .15s,transform .15s}
   .page-tete h1{flex:1 0 100%}
   .page-tete :is(#ajouter,#selectionner){flex:1}
 }
+
+/* ---------- Bas de page ---------- */
+.page{display:flex;flex-direction:column;min-height:100vh;min-height:100svh}
+.page>main{flex:1;width:100%}
+footer{display:flex;gap:24px;margin-top:56px;font-size:14px;color:var(--doux)}
+.page{padding-bottom:20px}
+footer a{padding:12px 0;text-decoration:none}
+footer a:hover{color:var(--texte);text-decoration:underline;text-underline-offset:4px}
+.legal{max-width:760px;margin-top:32px;padding:28px 32px 32px;border-radius:28px}
+.legal h1{font-size:clamp(28px,3.1vw,38px)}
+.legal h2{margin:26px 0 6px;font-size:21px}
+.legal a{text-underline-offset:3px}
+@media(max-width:760px){.legal{margin-top:20px;padding:22px 18px 24px}}
