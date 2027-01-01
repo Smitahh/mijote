@@ -427,3 +427,11 @@ footer a:hover{color:var(--texte);text-decoration:underline;text-underline-offse
 .legal h2{margin:26px 0 6px;font-size:21px}
 .legal a{text-underline-offset:3px}
 @media(max-width:760px){.legal{margin-top:20px;padding:22px 18px 24px}}
+
+/* Photo du plat, dans « Modifier » */
+.plat{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+.plat img{width:150px;aspect-ratio:4/3;object-fit:cover;border-radius:15px}
+.plat>div{display:flex;flex-wrap:wrap;gap:10px}
+.choisir{position:relative;overflow:hidden;cursor:pointer}
+.choisir input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+.choisir:has(:focus-visible){outline:3px solid var(--accent);outline-offset:3px}

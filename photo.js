@@ -2,20 +2,20 @@
 // Deux modèles lisent la photo : quand les deux lectures diffèrent, on le signale.
 let recetteLue; // { recette, photos, doutes } : attend d'être relue dans le formulaire
 
-// Photo réduite à 1600 pixels : assez pour lire, et rapide à envoyer
-async function reduire(fichier) {
-  const image = await createImageBitmap(fichier), r = Math.min(1, 1600 / Math.max(image.width, image.height));
+// Photo réduite : 1600 pixels suffisent pour lire une recette, et l'envoi reste rapide
+async function reduire(fichier, taille = 1600, format = 'image/jpeg', qualite = .85) {
+  const image = await createImageBitmap(fichier), r = Math.min(1, taille / Math.max(image.width, image.height));
   const c = document.createElement('canvas');
   c.width = image.width * r;
   c.height = image.height * r;
   c.getContext('2d').drawImage(image, 0, 0, c.width, c.height);
-  return c.toDataURL('image/jpeg', .85);
+  return c.toDataURL(format, qualite);
 }
 
 async function lirePhotos(fichiers) {
   if (fichiers.length > 3) throw Error('Trois photos au maximum par recette.');
   let photos, d;
-  try { photos = await Promise.all([...fichiers].map(reduire)); } catch { throw Error('Image illisible. Formats acceptés : JPEG et PNG.'); }
+  try { photos = await Promise.all([...fichiers].map(f => reduire(f))); } catch { throw Error('Image illisible. Formats acceptés : JPEG et PNG.'); }
   try {
     d = await (await fetch(RELAIS, { method: 'POST', body: JSON.stringify({ photos }) })).json();
   } catch {
