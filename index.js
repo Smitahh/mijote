@@ -421,6 +421,7 @@ function router() {
     recetteLue = null; // la photo n'est pas gardée
   }
   else if (action === 'recettes') mesRecettes();
+  else if (action === 'decouvrir') decouvrir();
   else if (TEXTES[action]) vue.innerHTML = `<section class="legal verre">${TEXTES[action]}</section>`;
   else if (action === 'recette' && r) fiche(r);
   else if (action === 'modifier' && r) formulaire(r);

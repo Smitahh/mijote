@@ -10,20 +10,22 @@
 <link rel="icon" href="icones/onglet-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="icones/iphone-180.png">
 <link rel="manifest" href="site.webmanifest">
-<link rel="stylesheet" href="style.css?v=43">
-<script src="commun.js?v=43"></script>
-<script src="import.js?v=43"></script>
-<script src="photo.js?v=43"></script>
+<link rel="stylesheet" href="style.css?v=47">
+<link rel="stylesheet" href="decouvrir.css?v=47">
+<script src="commun.js?v=47"></script>
+<script src="import.js?v=47"></script>
+<script src="photo.js?v=47"></script>
+<script src="decouvrir.js?v=47"></script>
 </head>
 <body>
 <div id="fond" aria-hidden="true"><canvas id="toile"></canvas></div>
 <div class="page" id="page">
   <header class="haut">
     <a class="logo" href="#accueil"><svg viewBox="176 263 672 497" aria-hidden="true"><path fill="#c87a4b" d="M 512.0,251.0 C 590.83,251.0 697.98,267.99 774.0,336.12 C 783.5,347.12 781.0,374.0 756.0,374.0 L 268.0,374.0 C 243.0,374.0 240.5,347.12 250.0,336.12 C 326.02,267.99 433.17,251.0 512.0,251.0 Z" transform="translate(0 12)"/><path fill="currentColor" d="M 202.5,421.0 L 821.5,421.0 A 26.5,26.5 0 0 1 821.5,474.0 L 813.0,474.0 A 34.0,34.0 0 0 0 779.0,508.0 L 779.0,738.0 A 22.0,22.0 0 0 1 757.0,760.0 L 694.5,760.0 A 22.0,22.0 0 0 1 672.5,738.0 L 672.5,580.62 A 53.62,53.62 0 0 0 565.25,580.62 L 565.25,738.0 A 22.0,22.0 0 0 1 543.25,760.0 L 480.75,760.0 A 22.0,22.0 0 0 1 458.75,738.0 L 458.75,580.62 A 53.62,53.62 0 0 0 351.5,580.62 L 351.5,738.0 A 22.0,22.0 0 0 1 329.5,760.0 L 267.0,760.0 A 22.0,22.0 0 0 1 245.0,738.0 L 245.0,508.0 A 34.0,34.0 0 0 0 211.0,474.0 L 202.5,474.0 A 26.5,26.5 0 0 1 202.5,421.0 Z"/></svg>Mijote</a>
-    <nav><a class="bouton verre" id="onglet" href="#recettes">Mes recettes</a><button id="theme" role="switch" aria-label="Mode sombre" title="Mode clair ou sombre"></button></nav>
+    <nav><a class="presentation" href="#decouvrir">Découvrir</a><a class="bouton verre" id="onglet" href="#recettes">Mes recettes</a><button id="theme" role="switch" aria-label="Mode sombre" title="Mode clair ou sombre"></button></nav>
   </header>
   <main id="vue"></main>
-  <footer><a href="#mentions">Mentions légales</a><a href="#confidentialite">Confidentialité</a></footer>
+  <footer><a href="#decouvrir">Découvrir</a><a href="#mentions">Mentions légales</a><a href="#confidentialite">Confidentialité</a></footer>
   <div class="annonce" id="annonce" role="status" hidden><span></span><button>Annuler</button></div>
   <dialog id="nouvelle-categorie"><form method="dialog"><label for="nom-categorie">Nouvelle catégorie</label><input id="nom-categorie" maxlength="24" autocomplete="off" required>
     <div class="actions"><button class="fort" value="creer">Créer</button><button value="" formnovalidate>Annuler</button></div></form></dialog>
@@ -49,9 +51,9 @@
   </nav>
   <dialog id="note-cuisine"><h2></h2><p></p><small></small><form method="dialog"><button class="fort">Fermer</button></form></dialog>
 </div>
-<script src="fond.js?v=43"></script>
-<script src="cuisine.js?v=43"></script>
-<script src="cast.js?v=43"></script>
-<script src="index.js?v=43"></script>
+<script src="fond.js?v=47"></script>
+<script src="cuisine.js?v=47"></script>
+<script src="cast.js?v=47"></script>
+<script src="index.js?v=47"></script>
 </body>
 </html>
