@@ -300,8 +300,8 @@ function formulaire(r, lue) {
     <h1>${lue ? 'Vérifier la recette' : r ? 'Modifier la recette' : 'Ajouter une recette'}</h1>
     <label for="f-titre">Nom</label><input id="f-titre" required>
     <label for="f-description">Description <small>facultatif</small></label><textarea id="f-description" rows="2"></textarea>
-    ${r ? `<label for="f-photo">Photo <small>facultatif</small></label><div class="plat"><img alt="Photo de la recette" hidden>
-      <div><span class="bouton choisir"><span></span><input id="f-photo" type="file" accept="image/*,android/allowCamera"></span><button type="button" id="retirer">Retirer</button></div></div>` : ''}
+    <label for="f-photo">Photo du plat <small>facultatif</small></label><div class="plat"><img alt="Photo du plat" hidden>
+      <div><span class="bouton choisir"><span></span><input id="f-photo" type="file" accept="image/*,android/allowCamera"></span><button type="button" id="retirer">Retirer</button></div></div>
     <div class="duo"><div><label for="f-portions">Portions</label><input id="f-portions" type="number" min="1" max="50" required${lue ? ' placeholder="?"' : ''}></div>
       <div><label for="f-total">Temps total <small>en minutes, facultatif</small></label><input id="f-total" type="number" min="0"></div></div>
     <label for="f-ingredients">Ingrédients <small>${lue?.doutes.some(d => lue.recette.ingredients.includes(d)) ? 'lignes surlignées à vérifier' : 'un par ligne, par exemple « 250 g de farine »'}</small></label><div class="zone"><textarea id="f-ingredients" rows="8" required></textarea></div>
@@ -325,25 +325,23 @@ function formulaire(r, lue) {
     if (c) c.value = v;
   });
   let photo = base?.photo;
-  if (r) {
-    const montrer = () => {
-      const image = $('.plat img');
-      image.hidden = !photo;
-      if (photo) image.src = photo; else image.removeAttribute('src');
-      $('#retirer').hidden = !photo;
-      $('.choisir span').textContent = photo ? 'Changer' : 'Ajouter une photo';
-    };
-    $('.plat img').onerror = e => e.target.hidden = true; // injoignable : on ne l'efface pas pour autant
-    $('#f-photo').onchange = async e => {
-      const fichier = e.target.files[0];
-      e.target.value = '';
-      if (!fichier) return;
-      $('#erreur').textContent = '';
-      try { photo = await reduire(fichier, 1000, 'image/webp', .8); montrer(); } catch { $('#erreur').textContent = 'Image illisible. Formats acceptés : JPEG, PNG et WebP.'; $('#erreur').scrollIntoView({ block: 'center' }); }
-    };
-    $('#retirer').onclick = () => { photo = undefined; montrer(); $('#f-photo').focus(); };
-    montrer();
-  }
+  const montrer = () => {
+    const image = $('.plat img');
+    image.hidden = !photo;
+    if (photo) image.src = photo; else image.removeAttribute('src');
+    $('#retirer').hidden = !photo;
+    $('.choisir span').textContent = photo ? 'Changer' : 'Ajouter une photo';
+  };
+  $('.plat img').onerror = e => e.target.hidden = true; // injoignable : on ne l'efface pas pour autant
+  $('#f-photo').onchange = async e => {
+    const fichier = e.target.files[0];
+    e.target.value = '';
+    if (!fichier) return;
+    $('#erreur').textContent = '';
+    try { photo = await reduire(fichier, 1000, 'image/webp', .8); montrer(); } catch { $('#erreur').textContent = 'Image illisible. Formats acceptés : JPEG, PNG et WebP.'; $('#erreur').scrollIntoView({ block: 'center' }); }
+  };
+  $('#retirer').onclick = () => { photo = undefined; montrer(); $('#f-photo').focus(); };
+  montrer();
   let choisie = $('#f-categorie').value;
   $('#f-categorie').onchange = async e => {
     choisie = await lireCategorie(e.target, choisie) || choisie;
