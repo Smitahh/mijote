@@ -441,3 +441,5 @@ footer a:hover{color:var(--texte);text-decoration:underline;text-underline-offse
 .compte h1{margin-bottom:12px}
 .compte #google{min-height:44px;margin:22px 0 14px;color-scheme:light}
 .compte .actions{margin-top:24px}
+@media(max-width:760px){.page-tete:has(>a[href="#compte"]) h1{flex:1 0 auto;width:auto}.page-tete>a[href="#compte"]{flex:0 0 auto}}
+@media(max-width:350px){.page-tete>a[href="#compte"]{flex-basis:100%}}
