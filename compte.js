@@ -106,7 +106,16 @@ async function synchroniser() {
   }
 }
 
+// En haut à droite : une silhouette, ou l'initiale une fois connecté
+function afficherCompte() {
+  const c = lire('compte');
+  document.querySelectorAll('.moi').forEach(m => m.innerHTML = c?.email ? html(c.email[0].toUpperCase()) : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.7"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/></svg>');
+  $('#profil').ariaLabel = $('#profil').title = $('#menu a').textContent = c ? 'Compte' : 'Se connecter';
+}
+afficherCompte();
+
 function dire(texte) {
+  afficherCompte();
   etatSynchro = texte;
   const p = $('#etat-synchro');
   if (p) p.textContent = texte;
@@ -132,6 +141,7 @@ function chargerGoogle() { // seulement sur la page Compte
 }
 
 async function pageCompte() {
+  afficherCompte();
   const c = lire('compte');
   vue.innerHTML = `<section class="legal compte verre"><h1>Compte</h1>${c ? `
     <p>Connecté : <b>${html(c.email)}</b></p><p id="etat-synchro" role="status">${html(etatSynchro)}</p>

@@ -3,7 +3,8 @@ const vue = $('#vue');
 let message = ''; // dit une fois sur l'accueil, à la fin d'une recette
 let arreter; // arrête ce qui tourne dans la vue en cours (minuteurs, son)
 appliquerMode(document.documentElement.dataset.mode); // écrit le texte du bouton
-$('#theme').onclick = changerMode;
+$('#theme').onclick = $('#mode').onclick = changerMode;
+$('#menu div').addEventListener('click', () => $('#menu').open = false);
 
 // Une recette dans une liste : petite photo si le site en a une, nom, temps total
 const carte = r => `<li><a class="verre" href="#recette-${r.id}">
@@ -370,7 +371,7 @@ function formulaire(r, lue) {
       if (n.credit) n.credit = { ...n.credit, texte: n.credit.texte.replace('Recette et photo', 'Recette') }; // la photo ne vient plus du site
     }
     const autres = lireRecettes(), toutes = r ? autres.map(x => x.id === r.id ? n : x) : [n, ...autres];
-    if (n.photo !== base?.photo) try { localStorage.setItem('recettes', JSON.stringify(toutes)); } catch { return $('#erreur').textContent = 'Plus assez de place dans le navigateur pour cette photo.'; }
+    if (n.photo !== base?.photo) try { localStorage.setItem('place', JSON.stringify(toutes).slice(JSON.stringify(autres).length)); effacer('place'); } catch { return $('#erreur').textContent = 'Plus assez de place dans le navigateur pour cette photo.'; }
     ecrire('recettes', toutes);
     effacer(brouillon);
     if (r) effacer('cuisine-' + r.id); // la recette a changé, on repart de zéro
@@ -423,8 +424,10 @@ const TEXTES = {
     <h2>Hébergeur</h2><p>GitHub, Inc.<br>88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis<br>+1 877 448 4820</p>
     <h2>Recettes et photos</h2><p>Les recettes importées appartiennent à leurs auteurs. Le site d’origine est cité et lié sous chaque recette importée par un lien.</p>`,
   confidentialite: `<h1>Confidentialité</h1>
-    <p>Mijote n’a ni publicité, ni mesure d’audience, ni cookie.</p>
-    <h2>Vos recettes</h2><p>Elles sont enregistrées dans votre navigateur, sur votre appareil. Personne d’autre n’y a accès. Effacer les données du navigateur les supprime.</p>
+    <p>Mijote n’a ni publicité, ni mesure d’audience, ni cookie à lui.</p>
+    <h2>Vos recettes</h2><p>Elles sont enregistrées dans votre navigateur, sur votre appareil. Sans compte, elles ne sont envoyées nulle part. Effacer les données du navigateur les supprime.</p>
+    <h2>Compte (facultatif)</h2><p>Si vous vous connectez avec Google, vos recettes et leurs photos sont aussi enregistrées chez Cloudflare, dans une base située dans l’Union européenne, pour les retrouver sur vos autres appareils. Cette base contient vos recettes, l’identifiant de votre compte Google et vos connexions, valables un an. Google communique aussi votre nom, votre photo et votre adresse e-mail : Mijote ne les enregistre pas en ligne. L’adresse est seulement affichée sur la page Compte, et gardée dans votre navigateur.</p>
+    <p>« Supprimer le compte » efface ces données en ligne. Cloudflare en conserve une sauvegarde technique pendant 7 jours. Le bouton de Google n’est chargé que sur la page Compte ; Google peut alors déposer ses propres cookies.</p>
     <h2>Ajouter un lien</h2><p>L’adresse de la page passe par un relais hébergé chez Cloudflare, qui lit la recette et vous la renvoie. Mijote ne garde ni l’adresse ni la recette.</p>
     <h2>Lire une photo</h2><p>La photo est envoyée à ce même relais, lue automatiquement par une intelligence artificielle de Cloudflare, puis oubliée : Mijote ne la garde pas. Cloudflare indique ne pas utiliser ces contenus pour entraîner des modèles.</p>
     <h2>Adresse IP</h2><p>Comme pour tout site, votre adresse IP est visible par les serveurs contactés : GitHub, qui l’enregistre pour des raisons de sécurité, Cloudflare, et les sites d’origine dont les photos sont affichées.</p>
@@ -447,6 +450,7 @@ function router() {
   }
   else if (action === 'recettes') mesRecettes();
   else if (action === 'decouvrir') decouvrir();
+  else if (action === 'compte') pageCompte();
   else if (TEXTES[action]) vue.innerHTML = `<section class="legal verre">${TEXTES[action]}</section>`;
   else if (action === 'recette' && r) fiche(r);
   else if (action === 'modifier' && r) formulaire(r);
@@ -478,6 +482,7 @@ addEventListener('hashchange', () => {
   enchainer(() => { changer(); nommerPhoto(id); })?.then(() => nommerPhoto());
 });
 
-ecrire('recettes', lireRecettes().filter(r => !r.exemple)); // enlève les anciennes recettes de test
+if (lireRecettes().some(r => r.exemple)) ecrire('recettes', lireRecettes().filter(r => !r.exemple)); // enlève les anciennes recettes de test
 router();
+synchroniser();
 completer().then(change => change && /^(#accueil|#recettes|#recette-.*|)$/.test(location.hash) && !$('#lien')?.value && !$('#recherche')?.value && router());

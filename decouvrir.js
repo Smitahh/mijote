@@ -21,8 +21,8 @@ function decouvrir() {
     <ul class="bandeau">
       <li>${picto('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.8a4.5 4.5 0 1 0 0 6.4M6.5 11h6M6.5 13.5h6"/>')}Gratuit</li>
       <li>${picto('<path d="M4 10v4h3l7 4V6l-7 4zM17.5 9.5l4 5M21.5 9.5l-4 5"/>')}Sans pub</li>
-      <li>${picto('<circle cx="12" cy="8.5" r="3.7"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0M4 4l16 16"/>')}Sans compte</li>
-      <li>${picto('<rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>')}Tes recettes restent chez toi</li>
+      <li>${picto('<circle cx="12" cy="8.5" r="3.7"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0M4 4l16 16"/>')}Compte facultatif</li>
+      <li>${picto('<rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>')}Tes recettes restent privées</li>
     </ul>
 
     <section class="par-lien">

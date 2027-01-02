@@ -1,7 +1,6 @@
 /* Page de présentation */
 .presentation{padding:12px 10px;font-size:15px;font-weight:500;text-decoration:none}
 .presentation:hover{text-decoration:underline;text-underline-offset:5px}
-footer a[href="#decouvrir"]{color:var(--texte)}
 .decouvrir{display:grid;gap:clamp(84px,10vw,150px);padding-top:clamp(28px,3.4vw,52px)}
 .decouvrir h1{font-size:clamp(38px,4.3vw,60px);line-height:1.04;text-wrap:balance}
 .decouvrir h2{font-size:clamp(30px,3.5vw,46px);line-height:1.1;text-wrap:balance}
@@ -68,7 +67,7 @@ footer a[href="#decouvrir"]{color:var(--texte)}
   .bandeau{margin-top:calc(-1*clamp(84px,10vw,150px));gap:20px;font-size:18px}
 }
 @media(max-width:760px){
-  .presentation{display:none} /* dans le bas de page */
+  .presentation{display:none} /* dans le menu */
   .vitrine{order:-1}
   .decouvrir{padding-top:18px}
   .plateau{width:150%;margin-left:-50%} /* ordinateur et écran connecté, en plus grand */

@@ -20,7 +20,9 @@ function lire(cle, defaut) {
 }
 function ecrire(cle, valeur) {
   const texte = JSON.stringify(valeur);
+  const avant = cle === 'recettes' && lire('compte') && lireRecettes();
   try { localStorage.setItem(cle, texte); delete memoire[cle]; } catch { memoire[cle] = texte; }
+  if (avant) noter(avant, valeur); // à synchroniser (compte.js)
 }
 function effacer(cle) {
   delete memoire[cle];
@@ -247,6 +249,7 @@ function categorie(r) {
 function appliquerMode(mode) {
   document.documentElement.dataset.mode = mode;
   document.querySelectorAll('#theme').forEach(b => b.setAttribute('aria-checked', mode !== 'clair'));
+  if ($('#mode')) $('#mode').textContent = mode === 'clair' ? 'Mode sombre' : 'Mode clair';
 }
 function changerMode() {
   const mode = document.documentElement.dataset.mode === 'clair' ? 'sombre' : 'clair';
