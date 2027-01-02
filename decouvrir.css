@@ -70,7 +70,7 @@
   .presentation{display:none} /* dans le menu */
   .vitrine{order:-1}
   .decouvrir{padding-top:18px}
-  .plateau{width:150%;margin-left:-50%} /* ordinateur et écran connecté, en plus grand */
+  .plateau{width:112%;margin-left:-9%} /* les trois écrans entiers, au plus grand */
   .page .decouvrir .bouton.fort{width:100%}
   .ouverture{gap:26px}
   .ouverture .bouton{margin-top:22px}

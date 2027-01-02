@@ -4,7 +4,7 @@ let message = ''; // dit une fois sur l'accueil, à la fin d'une recette
 let arreter; // arrête ce qui tourne dans la vue en cours (minuteurs, son)
 appliquerMode(document.documentElement.dataset.mode); // écrit le texte du bouton
 $('#theme').onclick = $('#mode').onclick = changerMode;
-$('#menu div').addEventListener('click', () => $('#menu').open = false);
+$('#menu div').addEventListener('click', e => e.target.closest('a') && ($('#menu').open = false));
 
 // Une recette dans une liste : petite photo si le site en a une, nom, temps total
 const carte = r => `<li><a class="verre" href="#recette-${r.id}">
