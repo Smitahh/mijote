@@ -443,14 +443,15 @@ footer a:hover{color:var(--texte);text-decoration:underline;text-underline-offse
 
 /* Compte, en haut à droite ; sur téléphone, un menu qui contient aussi le mode et « Découvrir » */
 .haut{position:relative;z-index:3}
-.moi,.menu summary.moi{display:grid;place-items:center;flex:none;width:40px;height:40px;border:1px solid var(--accent);border-radius:50%;font-size:17px;font-weight:600;color:var(--accent);text-decoration:none}
+.moi{display:grid;place-items:center;flex:none;width:40px;height:40px;border:1px solid var(--accent);border-radius:50%;font-size:17px;font-weight:600;color:var(--accent);text-decoration:none}
 .moi:hover{background:var(--creux)}
 .moi svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
 #menu{display:none;position:relative;top:0;right:0}
 @media(max-width:760px){
   #theme,#profil{display:none}
   #menu{display:block}
-  #menu .moi{width:44px;height:44px}
-  .page #mode{justify-content:space-between}
+  #menu summary svg{width:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+  #menu .moi:not([hidden]){width:30px;height:30px;margin-right:11px;font-size:14px}
+  .page #menu :is(a,button){justify-content:space-between}
   .page #mode .interrupteur{display:grid;align-items:center;height:28px}
 }

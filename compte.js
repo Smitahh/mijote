@@ -106,11 +106,12 @@ async function synchroniser() {
   }
 }
 
-// En haut à droite : une silhouette, ou l'initiale une fois connecté
+// Une silhouette, ou l'initiale une fois connecté : en haut à droite sur ordinateur, dans le menu sur téléphone
 function afficherCompte() {
   const c = lire('compte');
   document.querySelectorAll('.moi').forEach(m => m.innerHTML = c?.email ? html(c.email[0].toUpperCase()) : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.7"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/></svg>');
-  $('#profil').ariaLabel = $('#profil').title = $('#menu a').textContent = c ? 'Compte' : 'Se connecter';
+  $('#menu .moi').hidden = !c;
+  $('#profil').ariaLabel = $('#profil').title = $('#menu a span').textContent = c ? 'Compte' : 'Se connecter';
 }
 afficherCompte();
 
