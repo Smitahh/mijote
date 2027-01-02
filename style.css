@@ -15,7 +15,7 @@
   --reflets:inset 0 1.5px 0 rgba(255,246,238,.55),inset 0 0 26px rgba(255,220,196,.12),inset 0 -1px 0 rgba(255,236,224,.18);
   --creux:rgba(255,240,230,.12);--vide:rgba(255,240,230,.24);--trait:rgba(255,235,220,.18);--liseret:transparent;
 }
-:root[data-mode=clair],.menu>div{ /* les menus déroulants sont clairs dans les deux modes */
+:root[data-mode=clair]{
   color-scheme:light;
   --fond:linear-gradient(160deg,#f8fafa,#eceff0 55%,#dfe4e5);--uni:#eceeee;
   --texte:#24150f;--doux:#4d372d;--accent:#8a3f1b;--vert:#1f5f52;--alerte:#a3261a;
@@ -350,8 +350,6 @@ select{min-height:46px;padding:0 14px;border:1px solid var(--bord);border-radius
 .menu summary:hover,.menu[open] summary{background:var(--creux)}
 .menu svg{width:20px;fill:currentColor}
 .menu>div{position:absolute;top:48px;right:0;display:grid;gap:4px;width:224px;padding:12px;border:1px solid var(--bord);border-radius:22px;background:var(--uni);box-shadow:0 18px 40px var(--ombre)}
-.menu>div{color:var(--texte)}
-[data-mode=sombre] .menu>div{border-color:#fff;background:#f7e9de;box-shadow:0 22px 50px rgba(0,0,0,.65)}
 .menu label{margin:0 0 4px;padding:0 6px;font-size:14px;font-weight:500;color:var(--doux)}
 .menu select{width:100%;margin-top:6px}
 .page .menu a,.page .menu button{text-decoration:none;color:inherit;display:flex;justify-content:flex-start;align-items:center;height:auto;min-height:44px;padding:0 10px;border:0;border-radius:14px;background:none!important;box-shadow:none!important;font-size:16px;font-weight:500}

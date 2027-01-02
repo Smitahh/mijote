@@ -24,6 +24,8 @@
 
 /* Les points forts : espresso, avec sa ligne de crème */
 .bandeau{display:flex;justify-content:center;align-items:center;gap:clamp(24px,4.6vw,76px);width:100vw;margin:calc(-1*clamp(36px,5.4vw,84px)) calc(50% - 50vw) 0;padding:28px 32px;border-top:3px solid #d08a58;background:linear-gradient(180deg,#3a2013,#22120a);color:#fff3ea;font-size:clamp(19px,1.75vw,25px);font-weight:600;letter-spacing:-.015em}
+[data-mode=sombre] .bandeau{border-top-color:#e39a6a;background:linear-gradient(180deg,#fff3ea,#f3dccb);color:#2a140b} /* crème : se détache du fond sombre */
+[data-mode=sombre] .bandeau .picto{color:#a9542d}
 .bandeau li{display:flex;align-items:center;gap:14px}
 .bandeau .picto{width:clamp(32px,2.8vw,42px);color:#ffc79f;stroke-width:1.6}
 
