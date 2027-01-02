@@ -248,7 +248,8 @@ function categorie(r) {
 // --- Thème clair / sombre ---
 function appliquerMode(mode) {
   document.documentElement.dataset.mode = mode;
-  document.querySelectorAll('#mode, .interrupteur').forEach(b => b.setAttribute('aria-checked', mode !== 'clair'));
+  document.querySelectorAll('.interrupteur').forEach(b => b.setAttribute('aria-checked', mode !== 'clair'));
+  if ($('#mode')) $('#mode span').textContent = mode === 'clair' ? 'Mode sombre' : 'Mode clair'; // le mode qu'on obtient en appuyant
 }
 function changerMode() {
   const mode = document.documentElement.dataset.mode === 'clair' ? 'sombre' : 'clair';
